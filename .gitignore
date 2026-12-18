@@ -4,3 +4,6 @@ __pycache__/
 .DS_Store
 # simulation logs written by the traffic scripts
 run_*.csv
+
+# raw survey downloads (NHTS etc.) are not committed; see README > Data
+data/raw/
