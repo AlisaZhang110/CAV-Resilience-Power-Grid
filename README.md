@@ -35,6 +35,8 @@ Most folders have their own README with the details.
 
 Placeholders (not data): the node-to-feeder-bus mapping, wildfire / floodplain tags, PSPS probability, dark-signal
 capacity factors and the fleet stall rule. They are marked `[ASSUMPTION]` in `coupled/config.py`.
+The PSPS zone leaves out Hollywood, which LADWP serves and LADWP does not run proactive PSPS
+(CA Assembly Utilities & Energy background, https://autl.assembly.ca.gov/media/1233).
 
 ## Running
 

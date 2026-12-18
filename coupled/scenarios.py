@@ -98,7 +98,8 @@ def build_scenarios(feeder):
 
     def s_psps(rng):
         d = _empty()
-        d["grid"].append(psps(rng.uniform(4, 12), rng.uniform(24, 48)))   # [DOC] 24-48 h typical
+        # [DOC] 24-48 h typical; zone "PSPS" = WUI zone minus Hollywood (LADWP, no proactive PSPS), see config.py
+        d["grid"].append(psps(rng.uniform(4, 12), rng.uniform(24, 48), zone="PSPS"))
         return d
 
     def s_rain(rng):
@@ -118,8 +119,9 @@ def build_scenarios(feeder):
         for i in idx:
             u, v = C.WUI_EDGES[int(i)]
             d["blocks"].append((u, v, 0, DAY))
-        # [DOC row 14] common-cause wind event: coincides with PSPS / MED -> WUI zone de-energized
-        d["grid"].append(psps(0.0, 36.0))
+        # [DOC row 14] common-cause wind event: coincides with PSPS / MED -> whole WUI zone de-energized,
+        # Hollywood included (LADWP de-energized circuits in fire areas at fire officials' request, Jan 2025)
+        d["grid"].append(psps(0.0, 36.0, zone="WUI"))
         return d
 
     def s_flood100(rng):
@@ -164,7 +166,7 @@ def build_scenarios(feeder):
                  f"[DOC] SCE planned SAIFI 0.311 -> {lam_plan:.3f}/line-yr x {n_lines} lines", s_planned),
         Scenario("med", "Major event day (storm)", "10", 0.1834 / med_share, 1,
                  f"[DOC] 0.1834/customer-yr / {med_share:.2f} mean share interrupted", s_med),
-        Scenario("psps", "PSPS (WUI zone)", "12", 5.0 * 0.10, 1.5,
+        Scenario("psps", "PSPS (WUI zone, SCE / PWP part)", "12", 5.0 * 0.10, 1.5,
                  "[DOC] 5 LA County events/yr x q = 0.10 [ASSUMPTION; q is a GAP]", s_psps),
         Scenario("fire1", "Wildfire, 1 edge closed", "13", H(1.26479921e-05), 10,
                  "[DOC] column H; median closure 1-2 weeks -> 10 days", s_fire1),

@@ -64,7 +64,11 @@ placeholder hazard zone that matches its real exposure:
 | 9 Hollywood | 29 | far lower lateral | WUI (Hollywood Hills) |
 | 10 Pasadena | 32 | end of lower lateral, weakest | WUI (San Gabriel foothills) |
 
-The WUI zone holds exactly three nodes, which matches row 12's "PSPS, >= 3 nodes" definition.
+The WUI zone holds three nodes. A PSPS (row 12) shuts off only two of them, Santa Monica (SCE) and Pasadena (PWP):
+Hollywood is served by LADWP, which does not run proactive PSPS (CA Assembly Utilities & Energy background,
+https://autl.assembly.ca.gov/media/1233). Row 12 defines a PSPS as >= 3 nodes, so this is a known mismatch.
+Hollywood stays in the WUI zone for the wildfire rows: row 14 still darkens the whole zone, Hollywood included,
+because LADWP de-energized lines in fire areas at fire officials' request in January 2025.
 
 ![Network](figures/fig2_network.png)
 
@@ -192,7 +196,7 @@ Every configuration-dependent draw (rows 7, 7b, 8) has its own random stream so 
 | 9 Unplanned outage | `s_unplanned()` | One of 32 lines, uniform start, Exp(mean 107.3 min) [DOC] | 3.98: `calibrate_line_rate()` solves SAIFI = sum(line rate x share of load downstream) -> 0.124 per line |
 | 11 Planned outage | `s_planned()` | One line, starts 08:00-10:00 [ASSUMPTION], Exp(mean 300.2 min) [DOC] | 1.37 (planned SAIFI 0.311) |
 | 10 Major event day | `s_med()` | Each line fails with p = 0.10 [ASSUMPTION], each with its own lognormal duration, mean 516.9 min [DOC], sigma 1 [ASSUMPTION] | 0.37 = 0.1834 per customer [DOC] / 0.49 mean share interrupted (2,000 draws in `build_scenarios()`) |
-| 12 PSPS | `s_psps()` -> `psps()` | Whole WUI zone (lines and buses) off, so switching can't re-feed it: Santa Monica, Hollywood, Pasadena dark; start 04:00-12:00, 24-48 h [DOC] | 0.5 = 5 LA County events [DOC] x q = 0.10 [ASSUMPTION; GAP] |
+| 12 PSPS | `s_psps()` -> `psps(zone="PSPS")` | WUI zone minus Hollywood (lines and buses) off, so switching can't re-feed it: Santa Monica and Pasadena dark (`config.set_psps_zone()`); start 04:00-12:00, 24-48 h [DOC] | 0.5 = 5 LA County events [DOC] x q = 0.10 [ASSUMPTION; GAP] |
 
 ### 2.4 Dark signals (grid -> congestion)
 
@@ -284,21 +288,21 @@ Congestion metrics (`metrics()`):
 
 ![Ranking](figures/fig4_placement_ranking.png)
 
-Annual-weighted rider wait with the existing four depots: **7.39 min**.
+Annual-weighted rider wait with the existing four depots: **7.38 min**.
 
 | Add a depot at | Change in rider wait (min) | 95% CI | Notes |
 |---|---|---|---|
 | **Downtown LA (6)** | **-0.40** (-5.5%) | ±0.18 | Best overall; best or tied for best in 9 of 12 scenarios, within 0.15 min of the best in the other 3 |
-| Hollywood (9) | -0.32 | ±0.16 | Close to Downtown on ordinary days; depot dark in PSPS (WUI zone) |
+| Hollywood (9) | -0.32 | ±0.16 | Close to Downtown on ordinary days; depot dark on wildfire 3-edge days (WUI zone) |
 | Mid-City (8) | -0.22 | ±0.20 | Weak grid position (bus 10) |
 | Pasadena (10) | -0.19 | ±0.20 | Far end of the network and of the feeder; WUI |
 | West Hollywood (3) | -0.05 | ±0.19 | Not distinguishable from no new depot |
 | Playa del Rey (7) | -0.00 | ±0.11 | Next to two existing depots; adds nothing measurable |
 
 - **Downtown vs Hollywood** (paired): -0.09 ± 0.07 min per year overall (about 1.3 standard errors), so the annual
-  average doesn't clearly separate them. Under PSPS Downtown is better by 0.26 ± 0.14 min (0.41 with the row-7
-  trigger off), because Hollywood's depot is in the WUI zone and goes dark. That makes Downtown the more resilient
-  pick. Downtown vs Mid-City: -0.19 ± 0.06, a clear difference.
+  average doesn't clearly separate them. Under PSPS they are also within noise (Downtown better by 0.11 ± 0.24 min):
+  Hollywood is LADWP and stays powered. Hollywood's depot goes dark only on wildfire 3-edge days. Downtown vs
+  Mid-City: -0.19 ± 0.06, a clear difference.
 - **Grid side (fig 10).** Under every single-line outage, a 2-port Downtown depot keeps full power in 91% of cases.
   Hollywood keeps it in 66% and Pasadena in 47%. At 4 ports (0.43 MW), Downtown still gets 98% of its power with
   nothing failed; Hollywood gets 63%, Mid-City 54%, Pasadena 53%. Any plan to grow the 5th depot points to Downtown.
@@ -317,7 +321,7 @@ Human-driver delay per trip (min), existing 4 depots, same 25 days with and with
 | Scenario | Signals ignored | Dark signals | Change |
 |---|---|---|---|
 | Major event day (10) | 4.83 | 6.37 | +32% |
-| PSPS (12) | 4.85 | 6.74 | +39% |
+| PSPS (12), 2 nodes dark | 4.85 | 4.99 | +3% |
 | Earthquake (18) | 22.15 | 30.15 | +36% |
 | Wildfire 3 roads + PSPS (14) | 12.22 | 14.43 | +18% |
 | Line fault (9), planned (11), flood 100-yr (15) | 4.85-5.12 | 4.90-5.21 | +1-2% (switching restores power) |
@@ -332,10 +336,9 @@ with that in mind.
 
 ### 5.3 Row 7 dominates big outages
 
-With the dark-signal stall trigger on, rider wait on a PSPS day is 13.2 min with the existing depots; with it off,
-8.4 min. For a major event day the figures are 10.6 and 8.6. The suspension stops service at every depot equally,
-so it shrinks the differences between sites (with it off, Mid-City edges ahead on a major event day; Downtown
-stays first under PSPS; `results/placement_row7_sensitivity.csv`). How a fleet behaves at dark signals matters more
+With the dark-signal stall trigger on, rider wait on a major event day is 10.6 min with the existing depots; with
+it off, 8.6 min. A PSPS darkens only 2 nodes, so it never triggers the stall (7.3 min either way). The suspension stops service at every depot equally,
+so it shrinks the differences between sites (with it off, Mid-City edges ahead on a major event day; `results/placement_row7_sensitivity.csv`). How a fleet behaves at dark signals matters more
 for big outages than where its fifth depot is.
 
 ### 5.4 A second fleet: universal depots win at every fleet size
@@ -346,21 +349,21 @@ Waymo 15 AVs; Tesla 5, 10 or 15 AVs with proportional demand. Annual-weighted ri
 
 | Tesla fleet | Tesla shares Waymo's 4 | Best exclusive (Tesla-only new depot) | Best universal (all depots shared) |
 |---|---|---|---|
-| 5 AVs | 9.85 | 9.72 (Downtown) | **8.98** (Hollywood; Downtown 9.00) |
-| 10 AVs | 8.95 | 9.23 (Downtown) | **8.43** (Hollywood; Downtown 8.45) |
-| 15 AVs | 7.66 | 7.74 (Downtown) | **7.08** (Hollywood; Downtown 7.28) |
+| 5 AVs | 9.84 | 9.71 (Downtown) | **8.97** (Hollywood; Downtown 8.98) |
+| 10 AVs | 8.94 | 9.22 (Downtown) | **8.41** (Hollywood; Downtown 8.44) |
+| 15 AVs | 7.64 | 7.72 (Downtown) | **7.07** (Hollywood; Downtown 7.27) |
 
-- **Universal beats exclusive** at the same site by 0.45-0.99 min (paired, 3-5 standard errors), for every fleet
+- **Universal beats exclusive** at the same site by 0.45-0.98 min (paired, 3-5 standard errors), for every fleet
   size at both Downtown and Hollywood.
 - **One exclusive depot is no better than none.** Running Tesla's whole fleet out of a single private depot is about
   as good as, or slightly worse than, letting Tesla charge at Waymo's four; every such difference is within noise
   (largest +0.41 ± 0.27 min). A single private depot puts every Tesla charge trip on one location.
-- **Waymo gains from sharing too.** With 15 Tesla AVs, Waymo's riders wait 8.05 min when Tesla crowds Waymo's
-  four depots, 7.18-7.40 min when the 5th depot is universal at Hollywood or Downtown, and 7.76-8.05 min with an
+- **Waymo gains from sharing too.** With 15 Tesla AVs, Waymo's riders wait 8.04 min when Tesla crowds Waymo's
+  four depots, 7.17-7.39 min when the 5th depot is universal at Hollywood or Downtown, and 7.74-8.03 min with an
   exclusive Tesla depot. Charging queues tell the same story: 31 min/day of queuing at Waymo's four, 6-20 min/day
   with a universal 5th depot.
 - **Site.** Hollywood and Downtown are tied for the universal depot: the largest gap is 0.20 ± 0.16 min (15 Tesla
-  AVs). Downtown is the robust choice for the reasons in 5.1. The worst exclusive site is Pasadena (8.92 min at
+  AVs). Downtown is the robust choice for the reasons in 5.1. The worst exclusive site is Pasadena (8.91 min at
   15 AVs, 40 min/day of queuing).
 - **Small fleets wait regardless.** A 5-AV Tesla fleet gives its riders 15-17 min waits under every depot policy;
   at 15 AVs it is ~7 min with a good layout. For a small entrant, fleet size matters more than depot policy.

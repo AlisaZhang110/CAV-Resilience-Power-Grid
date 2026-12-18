@@ -419,7 +419,7 @@ def figures():
              ("fleet_stall", "fleet stall (P = 0.5)", YELLOW)]
 
     # ---- fig13: ablation
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), gridspec_kw=dict(wspace=0.75))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), gridspec_kw=dict(wspace=0.95))
     for ax, metric, title, unit in ((axes[0], "all_rider_wait", "Rider wait, existing 4 depots", "min per request"),
                                     (axes[1], "human_delay_per_trip", "Human-driver delay, existing 4 depots",
                                      "min per trip")):
@@ -446,9 +446,9 @@ def figures():
         ax.set_xlabel(f"added to the roads-only day ({unit})")
         ax.set_title(title, fontsize=11)
         xl = ax.get_xlim()
-        ax.set_xlim(xl[0], xl[1] + 1.6)
+        ax.set_xlim(xl[0], xl[1] + 0.45 * (xl[1] - xl[0]))
     axes[0].legend(fontsize=8, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3)
-    # site gains on PSPS / MED days
+    # site gains on major-event and 3-road wildfire days (PSPS no longer darkens Hollywood)
     ax = axes[2]
     sh = shapley(df, "all_rider_wait")
     num = ["roads_only", "full"] + [p for p, _, _ in parts]
@@ -456,7 +456,7 @@ def figures():
     labels, k = [], 0
     for lay in ("+6", "+9", "+10"):
         s = sh[sh.layout == lay].set_index(["scenario", "seed"])[num]
-        for sc in ("psps", "med"):
+        for sc in ("med", "fire3"):
             d = (s - b).loc[sc][["roads_only", "full"] + [p for p, _, _ in parts]]
             dd = d.mean()
             pos, neg = 0.0, 0.0
@@ -471,7 +471,7 @@ def figures():
             se = d["full"].std(ddof=1) / np.sqrt(len(d))
             ax.errorbar(dd["full"], k, xerr=1.96 * se, fmt="o", color=INK, ms=4, capsize=2,
                         label="with all couplings (95% CI)" if k == 0 else None)
-            labels.append(f"+{NAMES[int(lay[1:])]}, {'PSPS' if sc == 'psps' else 'MED'}")
+            labels.append(f"+{NAMES[int(lay[1:])]}, {'MED' if sc == 'med' else 'wildfire 3'}")
             k += 1
     ax.axvline(0, color=INK2, lw=1)
     ax.set_yticks(range(k), labels, fontsize=8.5)

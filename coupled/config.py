@@ -34,8 +34,13 @@ DEPOT_RATED_MW = PORTS_PER_DEPOT * PORT_MW
 # neighbourhood's traffic signals. [ASSUMPTION] The IEEE 33-bus feeder has no geography;
 # the mapping puts nodes that share a real hazard exposure on the matching placeholder zone:
 #   WUI zone (buses 18-21, 29-32): Santa Monica (Palisades / Santa Monica Mtns edge),
-#       Hollywood (Hollywood Hills), Pasadena (San Gabriel foothills / Eaton) -> 3 nodes,
-#       which also matches row 12's ">= 3 nodes" PSPS definition.
+#       Hollywood (Hollywood Hills), Pasadena (San Gabriel foothills / Eaton) -> 3 nodes.
+#   PSPS zone (row 12) = the WUI zone minus Hollywood: Hollywood is served by LADWP, which
+#       "does not initiate proactive PSPS" [SRC: CA Assembly AU&E background, autl.assembly.ca.gov/media/1233].
+#       Santa Monica (SCE) and Pasadena (PWP, whose fire plan includes preemptive shutoffs) stay in.
+#       So a PSPS darkens 2 nodes, not the ">= 3 nodes" in row 12's definition [GAP: row 12 kept as is].
+#       Hollywood stays in the WUI zone for wildfire rows 13-14 (road closures; row 14 still darkens
+#       the whole WUI zone, as LADWP de-energized lines in fire areas at fire officials' request, Jan 2025).
 #   Floodplain (buses 22-24, Ballona Creek): Culver City (500-yr), Playa del Rey (100-yr).
 #   Trunk / main feeder: Sawtelle, Downtown (near the substation, strong), West Hollywood,
 #       Mid-City (mid-feeder, weaker), LAX (lower lateral).
@@ -47,6 +52,30 @@ NODE_BUS = {1: 21, 2: 3, 3: 7, 4: 26, 5: 22, 6: 2, 7: 23, 8: 10, 9: 29, 10: 32}
 GP.DEPOTS.clear()
 for _n, _b in NODE_BUS.items():
     GP.DEPOTS[f"N{_n}"] = dict(bus=_b, rated_mw=DEPOT_RATED_MW, road_node=_n)
+
+NO_PSPS_NODES = (9,)   # Hollywood (LADWP)
+
+
+def set_psps_zone(node_bus=None, exempt=NO_PSPS_NODES):
+    """Define grid zone "PSPS" = WUI zone minus the buses of exempt nodes and the line feeding each.
+    An exempt node must not sit behind another WUI bus, or a PSPS would still cut it off."""
+    node_bus = NODE_BUS if node_bus is None else node_bus
+    wui_b, wui_l = list(GP.ZONE_BUSES["WUI"]), list(GP.LINE_ZONES["WUI"])
+    feed = {b: ln for b, ln in zip(wui_b, wui_l)}           # WUI line i feeds WUI bus i (17->18, ..., 31->32)
+    up = {18: 1, 19: 18, 20: 19, 21: 20, 29: 28, 30: 29, 31: 30, 32: 31}
+    buses, lines = set(wui_b), set(wui_l)
+    for n in exempt:
+        b = node_bus[n]
+        if b not in buses:
+            continue
+        if up[b] in wui_b:
+            raise ValueError(f"node {n} on bus {b} is fed through WUI bus {up[b]}; a PSPS would still cut it off")
+        buses.discard(b); lines.discard(feed[b])
+    GP.ZONE_BUSES["PSPS"] = sorted(buses)
+    GP.LINE_ZONES["PSPS"] = sorted(lines)
+
+
+set_psps_zone()
 
 # ---------------------------------------------------------------------------
 # 3. Road-side hazard zones  [ASSUMPTION: tagged by the corridor each edge stands for]

@@ -6,13 +6,15 @@ the placement experiment (base 4 depots + one candidate, Waymo only) under other
 
   M0          the mapping in config.py (reference)
   dt_mid      Downtown (6) and Mid-City (8) swap buses: Downtown leaves the substation-adjacent bus 2
-  hwd_nowui   Hollywood (9) moves from bus 29 to bus 28: same lower lateral, just upstream of the WUI
-              zone, so a PSPS no longer de-energizes it (tests wildfire-zone exposure; LADWP, which
-              serves Hollywood, does not run proactive PSPS)
-  both        dt_mid + hwd_nowui
+  hwd_psps    Hollywood (9) back inside the PSPS zone (the pre-Dec-18 base case: a PSPS darkens the
+              whole WUI zone). The base case leaves Hollywood out because LADWP does not run
+              proactive PSPS (config.set_psps_zone).
+  both        dt_mid + hwd_psps
   R1..Rk      random mappings that keep every node's hazard zone (WUI nodes on WUI buses, Culver City
               on a 500-yr floodplain bus, Playa del Rey on the 100-yr bus 23, everyone else on a
-              non-zone bus) but draw its electrical position at random -> pure feeder-position effect
+              non-zone bus) but draw its electrical position at random -> pure feeder-position effect.
+              Hollywood then moves to the head of its WUI lateral (bus 18 or 29; whoever sat there takes
+              Hollywood's bus), so a PSPS on the rest of the zone cannot cut it off.
 
 Energy: 2.0 mi/kWh and a 35-min session in depot choice (the settings used in the Dec 2026 deck;
 the repo's main branch still has 3.5 mi/kWh and 20 min). Patched at runtime, no other file changes.
@@ -61,9 +63,21 @@ WUI_NODES, PLAIN_NODES = (1, 9, 10), (2, 3, 4, 6, 8)
 
 def targeted():
     dt = dict(M0); dt[6], dt[8] = M0[8], M0[6]
-    hw = dict(M0); hw[9] = 28
-    both = dict(dt); both[9] = 28
-    return {"M0": M0, "dt_mid": dt, "hwd_nowui": hw, "both": both}
+    return {"M0": M0, "dt_mid": dt, "hwd_psps": dict(M0), "both": dict(dt)}
+
+
+HWD_IN_PSPS = {"hwd_psps", "both"}      # mappings where the PSPS zone still includes Hollywood
+
+
+def _hwd_to_head(m):
+    """Move Hollywood (9) to the head bus of its WUI lateral; the node there takes Hollywood's old bus."""
+    b = m[9]
+    head = 18 if b in (18, 19, 20, 21) else 29
+    other = [n for n, bb in m.items() if bb == head and n != 9]
+    if other:
+        m[other[0]] = b
+    m[9] = head
+    return m
 
 
 def random_maps(k, seed=2026):
@@ -75,7 +89,7 @@ def random_maps(k, seed=2026):
             m[n] = int(b)
         for n, b in zip(PLAIN_NODES, rng.choice(FREE_B, size=5, replace=False)):
             m[n] = int(b)
-        out[f"R{i}"] = dict(sorted(m.items()))
+        out[f"R{i}"] = dict(sorted(_hwd_to_head(m).items()))
     return out
 
 
@@ -112,8 +126,9 @@ def _patch():
     S._fs_patched = True
 
 
-def _set_map(m):
+def _set_map(m, name="M0"):
     C.NODE_BUS.clear(); C.NODE_BUS.update(m)            # mutate in place: sim.py reads C.NODE_BUS
+    C.set_psps_zone(m, exempt=() if name in HWD_IN_PSPS else C.NO_PSPS_NODES)
     GP.DEPOTS.clear()
     for n, b in m.items():
         GP.DEPOTS[f"N{n}"] = dict(bus=b, rated_mw=C.DEPOT_RATED_MW, road_node=n)
@@ -132,7 +147,7 @@ def _init():
 
 def _feeder(name, m):
     from grid_layer.feeder import Feeder
-    _set_map(m)
+    _set_map(m, name)
     if name not in _W["feeders"]:
         _W["feeders"][name] = Feeder()
     return _W["feeders"][name]
@@ -231,7 +246,7 @@ def fig_sensitivity(t, p, path):
     from .report import plt, _vgrid, _note, NAMES, BLUE, ORANGE, AQUA, INK, INK2, MUTED
     order = t[t.mapping == "M0"].sort_values("d_annual").site.tolist()
     style = {"M0": (BLUE, "o", "your mapping (config.py)"), "dt_mid": (ORANGE, "s", "Downtown <-> Mid-City buses"),
-             "hwd_nowui": (AQUA, "D", "Hollywood outside PSPS zone"), "both": (INK, "^", "both changes")}
+             "hwd_psps": (AQUA, "D", "Hollywood inside PSPS zone"), "both": (INK, "^", "both changes")}
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), gridspec_kw=dict(wspace=0.55, width_ratios=[1.15, 1]))
     ax = axes[0]
     rnd = t[t.mapping.str.startswith("R")]
@@ -243,7 +258,7 @@ def fig_sensitivity(t, p, path):
             r = t[(t.mapping == k) & (t.site == s)]
             if r.empty:
                 continue
-            off = {"M0": -0.27, "dt_mid": -0.09, "hwd_nowui": 0.09, "both": 0.27}[k]
+            off = {"M0": -0.27, "dt_mid": -0.09, "hwd_psps": 0.09, "both": 0.27}[k]
             ax.errorbar(r.d_annual, i + off, xerr=1.96 * r.se, fmt=mk, color=c, ms=5, lw=1, capsize=2,
                         label=lab if i == 0 else None, zorder=3)
     ax.axvline(0, color=INK2, lw=1)
