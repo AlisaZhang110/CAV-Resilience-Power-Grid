@@ -1,0 +1,5 @@
+survey,all_trips,households,ridehail_trips,ridehail_households,weekday_trips,pacific_trips,empty_weekday_hours,band_width_pts,corr_chicago,pct_trips_other_hour_vs_chicago
+2017,923572,117222,2813,1352,2092,,0,3.13,0.845,10.6
+2022,31074,6188,118,64,93,20.0,3,7.81,0.445,34.3
+2025,56225,6728,350,157,252,55.0,1,4.75,0.671,17.4
+2022+2025,87299,12916,468,221,345,75.0,1,5.2,0.57,24.4
