@@ -48,7 +48,7 @@ python -m coupled.report                         # tables -> results/, figures -
 python -m coupled.parameter_table template.docx  # Fig. 1 and Table 1 for the paper
 ```
 
-Everything together is about 45,000 simulated days: 2 h on 2 cores with PyPy for the traffic part
+Everything together is about 36,000 simulated days: about 2 h on 2 cores with PyPy for the traffic part
 (`export CAV_SIM_PYTHON=/path/to/pypy3`, networkx installed), several hours without. PyPy gives the same numbers.
 
 | File | What it is |
@@ -439,7 +439,23 @@ conditional on AVs behaving as they did in December 2025; if the software fix wo
 
 ### 5.4 Resilience: service lost and time to recover
 
-@@RES@@
+![Resilience](figures/fig21_resilience.png)
+
+Existing 4 depots, 100 events each, 72 h after the event starts (definition in section 4):
+
+| Event | Service lost (h of full service) | Lowest point (% of normal) | Back at 90% after |
+|---|---|---|---|
+| Line fault | 0.5 (0-1.2) | 95 | never below 90% |
+| Major event day | 9.0 (6.9-11.2) | 53 | 27 h (20-41) |
+| PSPS | 10.0 (8.3-11.9) | 65 | 48 h (45-51) |
+| Fleet connectivity loss | 13.0 (12.0-13.9) | 0 | 18 h (17-19) |
+| Wildfire 3 roads + PSPS | 27.1 (24.8-29.3) | 38 | not within 72 h |
+| Earthquake | 46.8 (45.3-48.2) | 1 | not within 72 h |
+
+- **A 5th depot does not make the service more resilient.** With Downtown or Hollywood added, the service lost changes by -0.5 to
+  +1.1 h, and no reduction is distinguishable from 0.
+- PSPS and wildfire curves dip twice: the outage lasts more than a day, and the operator can suspend the service again on day two.
+- After the wildfire and the earthquake the closed roads stay closed, which is why the service levels off below 90%.
 
 ### 5.5 A second operator: sharing depots beats separating them
 
@@ -459,7 +475,9 @@ uses only the new depot, operator 1 only the existing four.
 
 ### 5.6 Does the bus table matter?
 
-@@MAP@@
+Hardly. Six random node -> bus tables (each keeps the hazard zones) give the same yearly gains to within 0.1 point, and Hollywood and
+Downtown stay on top in all six (`results/mapping_sensitivity.csv`; 15 days per outage scenario). The reason is 5.1: the gain comes from
+ordinary days, which do not depend on the grid.
 
 ### 5.7 How many vehicles, and how many of them AVs?
 

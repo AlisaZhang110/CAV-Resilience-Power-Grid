@@ -100,6 +100,28 @@ def _feed(jobs, results, post):
     w.wait()
 
 
+class _Kept(list):
+    """List of (job number, result) that also appends every new item to a file."""
+
+    def __init__(self, path):
+        super().__init__()
+        self.path, self.lock = path, threading.Lock()
+        if path and os.path.exists(path):
+            with open(path, "rb") as f:
+                while True:
+                    try:
+                        list.append(self, pickle.load(f))
+                    except (EOFError, pickle.UnpicklingError):
+                        break
+
+    def append(self, x):
+        with self.lock:
+            super().append(x)
+            if self.path:
+                with open(self.path, "ab") as f:
+                    pickle.dump(x, f)
+
+
 class _Locked:
     def __init__(self, it):
         self.it, self.lock = it, threading.Lock()
@@ -109,11 +131,12 @@ class _Locked:
             return next(self.it)
 
 
-def run_days(jobs, procs=2, name="", days=1, post=None):
+def run_days(jobs, procs=2, name="", days=1, post=None, save=None):
     """Metrics of every job, in order. A job: seed, scenario (or events), built, fleets, access and optionally days,
-    signals, config (values of config.py to change), by_hour, trips, hourly. post(job, metrics) is applied to each result."""
-    t0, res = time.time(), []
-    order = sorted(range(len(jobs)), key=lambda i: (str(jobs[i].get("node_bus", "")), jobs[i].get("scenario", ""), jobs[i]["seed"], str(jobs[i]["built"])))
+    signals, config (values of config.py to change), by_hour, trips, hourly. post(job, metrics) is applied to each result. save: a file that keeps finished results, so an interrupted run resumes."""
+    t0, res = time.time(), _Kept(save)
+    had = {i for i, _ in res}
+    order = sorted((i for i in range(len(jobs)) if i not in had), key=lambda i: (str(jobs[i].get("node_bus", "")), jobs[i].get("scenario", ""), jobs[i]["seed"], str(jobs[i]["built"])))
     with Pool(procs, initializer=_init, initargs=(days,)) as pool:
         ready = _Locked(zip(order, pool.imap(prepare, [jobs[i] for i in order], chunksize=8)))
         th = [threading.Thread(target=_feed, args=(ready, res, post)) for k in range(procs)]
@@ -250,7 +273,7 @@ def run(name, jobs):
         if "_trips" in m:
             m.update(columns(m.pop("_trips"), base[j["seed"]]))
         return m
-    ms = [compare(j, m) for j, m in zip(first, ms)] + run_days(rest, name=name, post=compare)
+    ms = [compare(j, m) for j, m in zip(first, ms)] + run_days(rest, name=name, post=compare, save=os.environ.get("CAV_SAVE"))
     rows = [to_row(j, m) for j, m in zip(first + rest, ms)]
     write_csv(os.path.join(RES, f"{name}_runs.csv"), rows)
     return rows

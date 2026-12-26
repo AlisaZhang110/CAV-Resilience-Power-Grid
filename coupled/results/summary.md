@@ -92,6 +92,30 @@ Baseline = ordinary weekday, existing 4 depots. The 5th-depot effect and its hou
 | Earthquake (18) | +45 | +50 | +55 |
 
 
+## Resilience: service lost in the 72 h after an event
+
+| Event | Depots | Service lost, h | 95% low | 95% high | Lowest point, % | Back at 90% after, h |
+|---|---|---|---|---|---|---|
+| Line fault (9) | +Downtown LA | 0.7 | 0.3 | 1.3 | 94 | 0 |
+| Line fault (9) | +Hollywood | 0.7 | 0.2 | 1.4 | 95 | 0 |
+| Line fault (9) | existing 4 | 0.5 | 0.0 | 1.2 | 95 | 0 |
+| Major event day (10) | +Downtown LA | 9.5 | 7.1 | 12.1 | 53 | 31 |
+| Major event day (10) | +Hollywood | 10.1 | 7.7 | 12.8 | 53 | 34 |
+| Major event day (10) | existing 4 | 9.0 | 6.9 | 11.2 | 53 | 27 |
+| PSPS (12) | +Downtown LA | 9.5 | 7.8 | 11.1 | 64 | 46 |
+| PSPS (12) | +Hollywood | 9.9 | 8.5 | 11.5 | 60 | 45 |
+| PSPS (12) | existing 4 | 10.0 | 8.3 | 11.9 | 65 | 48 |
+| Wildfire, 3 edges + PSPS (14) | +Downtown LA | 27.3 | 25.2 | 29.2 | 38 | > 72 |
+| Wildfire, 3 edges + PSPS (14) | +Hollywood | 27.5 | 25.3 | 29.6 | 38 | > 72 |
+| Wildfire, 3 edges + PSPS (14) | existing 4 | 27.1 | 24.8 | 29.3 | 38 | > 72 |
+| Earthquake (18) | +Downtown LA | 47.0 | 45.5 | 48.6 | 2 | > 72 |
+| Earthquake (18) | +Hollywood | 46.5 | 44.9 | 48.0 | 1 | > 72 |
+| Earthquake (18) | existing 4 | 46.8 | 45.3 | 48.2 | 1 | > 72 |
+| AV fleet stall (7) | +Downtown LA | 13.2 | 12.3 | 14.1 | 0 | 19 |
+| AV fleet stall (7) | +Hollywood | 13.3 | 12.3 | 14.2 | 0 | 19 |
+| AV fleet stall (7) | existing 4 | 13.0 | 12.0 | 13.9 | 0 | 18 |
+
+
 ## Which grid route does the harm? (Shapley shares, existing 4 depots)
 
 | Day | Measure | Without grid outage | Full model | Depot power | Slower roads at dark signals | AVs stopped at dark signals |
@@ -114,6 +138,19 @@ Baseline = ordinary weekday, existing 4 depots. The 5th-depot effect and its hou
 | Major event day (10) | 85.6 | 74.5 | 66.4 | 57.1 |
 | PSPS (12) | 89.5 | 89.5 | 82.4 | 54.1 |
 | Earthquake (18) | 57.0 | 49.7 | 48.8 | 47.9 |
+
+
+## Does the feeder mapping matter? Yearly change in riders on time (points) by 5th depot
+
+| Node -> bus table | West Hollywood | Downtown LA | Playa del Rey | Mid-City | Hollywood | Pasadena |
+|---|---|---|---|---|---|---|
+| model | +0.25 | +1.28 | -0.03 | +0.50 | +1.36 | +0.63 |
+| random 1 | +0.30 | +1.31 | -0.02 | +0.56 | +1.39 | +0.67 |
+| random 2 | +0.31 | +1.30 | -0.01 | +0.48 | +1.37 | +0.66 |
+| random 3 | +0.29 | +1.31 | -0.02 | +0.56 | +1.39 | +0.66 |
+| random 4 | +0.30 | +1.30 | -0.02 | +0.56 | +1.39 | +0.67 |
+| random 5 | +0.29 | +1.29 | -0.04 | +0.47 | +1.42 | +0.66 |
+| random 6 | +0.30 | +1.31 | -0.02 | +0.51 | +1.39 | +0.67 |
 
 
 ## Two operators, whole year: riders on time, %

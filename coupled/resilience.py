@@ -40,7 +40,7 @@ def run():
     start = {(sc, s): onset_h(X.events_for(sc, s, DAYS)) for sc in SCENS for s in range(N)}
     jobs = [X.job("resilience", name, "main", sc, s, built, days=DAYS, by_hour=True)
             for name, built in LAYOUTS for sc in ["ordinary"] + SCENS for s in range(N)]
-    res = X.run_days(jobs, name="resilience", days=DAYS)
+    res = X.run_days(jobs, name="resilience", days=DAYS, save=os.environ.get("CAV_SAVE"))
     hours = {(j["config_name"], j["scenario"], j["seed"]): m["_by_hour"]["on_time"] for j, m in zip(jobs, res)}
     rows = []
     for (cfg, sc, s), ok in hours.items():
