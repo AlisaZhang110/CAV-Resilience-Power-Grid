@@ -18,15 +18,43 @@
 
 ## Placement (Waymo, 15 AVs, existing depots 1, 2, 4, 5 + one candidate)
 
-| Config | Site | Rider wait (min) | Δ wait vs base | SE | Unserved % | Human delay (min/trip) | Δ human delay | Mean Δ wait over hazard scenarios |
-|---|---|---|---|---|---|---|---|---|
-| +6 | Downtown LA | 6.986 | -0.403 | 0.094 | 0.284 | 5.072 | -0.038 | -0.329 |
-| +9 | Hollywood | 7.071 | -0.318 | 0.081 | 0.268 | 5.074 | -0.036 | -0.250 |
-| +8 | Mid-City | 7.173 | -0.216 | 0.100 | 0.278 | 5.072 | -0.038 | -0.289 |
-| +10 | Pasadena | 7.195 | -0.193 | 0.103 | 0.262 | 5.079 | -0.031 | -0.150 |
-| +3 | West Hollywood | 7.343 | -0.046 | 0.095 | 0.294 | 5.098 | -0.012 | 0.000 |
-| +7 | Playa del Rey | 7.388 | -0.001 | 0.057 | 0.311 | 5.102 | -0.008 | 0.001 |
-| base | (none) | 7.389 | 0.000 | 0.000 | 0.307 | 5.110 | 0.000 | 0.000 |
+| Config | Site | Rider wait (min) | Δ wait vs base | SE | Unserved % | Mean Δ wait over hazard scenarios |
+|---|---|---|---|---|---|---|
+| +6 | Downtown LA | 6.986 | -0.403 | 0.094 | 0.284 | -0.329 |
+| +9 | Hollywood | 7.071 | -0.318 | 0.081 | 0.268 | -0.250 |
+| +8 | Mid-City | 7.173 | -0.216 | 0.100 | 0.278 | -0.289 |
+| +10 | Pasadena | 7.195 | -0.193 | 0.103 | 0.262 | -0.150 |
+| +3 | West Hollywood | 7.343 | -0.046 | 0.095 | 0.294 | 0.000 |
+| +7 | Playa del Rey | 7.388 | -0.001 | 0.057 | 0.311 | 0.001 |
+| base | (none) | 7.389 | 0.000 | 0.000 | 0.307 | 0.000 |
+
+
+## Traffic: % change in congestion delay from baseline (definition: `traffic_metric.py`)
+
+Baseline = ordinary weekday, existing 4 depots. Settings of the Dec 2026 deck (2.0 mi/kWh). The 5th-depot effect and its hours are for the model's AV share (~5.7% of vehicle miles); a 900-AV fleet is well below that.
+
+| Hazard day, existing 4 depots | % change | 95% low | 95% high | Trips that can't finish, % |
+|---|---|---|---|---|
+| Earthquake (18) | +511.2 | +323.9 | +707.3 | 3.3 |
+| Wildfire, 3 edges + PSPS (14) | +203.5 | +142.7 | +265.7 | 8.8 |
+| Wildfire, 1 edge (13) | +54.6 | +34.2 | +79.2 | 0.0 |
+| Rain day (1b) | +54.6 | +45.8 | +64.7 | 0.0 |
+| Flood, 500-yr (16) | +31.8 | +28.3 | +35.6 | 19.8 |
+| Major event day (10) | +28.5 | +9.9 | +52.8 | 0.0 |
+| Flood, 100-yr (15) | +7.2 | +5.5 | +9.2 | 0.0 |
+| PSPS (12) | +2.7 | +2.1 | +3.4 | 0.0 |
+| Line fault (9) | +0.6 | -0.4 | +2.2 | 0.0 |
+| Planned outage (11) | +0.2 | -0.7 | +1.5 | 0.0 |
+| AV fleet stall (7) | -6.0 | -7.7 | -4.4 | 0.0 |
+
+| 5th depot | Yearly traffic, % of baseline | 95% low | 95% high | Thousand person-hours / yr |
+|---|---|---|---|---|
+| Hollywood | -0.76 | -1.00 | -0.55 | -1,682 |
+| Downtown LA | -0.74 | -0.98 | -0.51 | -1,642 |
+| Pasadena | -0.73 | -0.99 | -0.49 | -1,617 |
+| Mid-City | -0.64 | -0.88 | -0.42 | -1,426 |
+| West Hollywood | -0.35 | -0.58 | -0.12 | -771 |
+| Playa del Rey | -0.04 | -0.23 | +0.11 | -88 |
 
 
 ## Multi-fleet (Waymo 15 AVs + Tesla), annual-weighted rider wait (min)

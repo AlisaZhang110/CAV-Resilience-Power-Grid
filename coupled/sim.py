@@ -128,6 +128,7 @@ class CoupledSim(Sim):
         self.h_depot_frac = [0.0] * 24
         self.h_dark_nodes = [0.0] * 24
         self.stall_log = []
+        self.human_trip_delay = {}      # vid -> (departure minute, delay min); a seed gives the same vids in every run
 
     # ------------------------------------------------------------------ hazards
     def update_hazards(self):
@@ -299,6 +300,11 @@ class CoupledSim(Sim):
                     self._strand_on_edge(veh, max(veh.range_mi, 0.0))
                     return
         super().advance(veh)
+
+    def leg_done(self, veh):
+        if not veh.is_av:
+            self.human_trip_delay[veh.vid] = (veh.trip_start, self.t - veh.trip_start - veh.trip_ff)
+        super().leg_done(veh)
 
     # ------------------------------------------------------------------ charging
     def depot_rate(self, n):

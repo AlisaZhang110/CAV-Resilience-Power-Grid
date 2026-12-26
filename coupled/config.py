@@ -114,3 +114,28 @@ TESLA_SIZES = (5, 10, 15)                                   # 1/3, 2/3, 1x Waymo
 # 7. Metrics
 # ---------------------------------------------------------------------------
 MAX_WAIT_MIN = 20.0   # v3: request cancelled after 20 min; the censored mean counts a cancellation as 20 min
+
+# Baseline traffic for the "% change from baseline traffic" metric (traffic_metric.py).
+# Share of congestion delay by hour of day, 00-01 ... 23-24, in %. [DOC] Meeting slides 2, "Cost of congestion"
+# (read off the TTI Urban Mobility Report charts). The 24 values add to 14.35, i.e. 1/7 of 100: each is that hour's
+# share of a WEEK's delay on an average day. Only the shape is used (normalised to 1), so the unit does not matter.
+DELAY_SHARE_BY_HOUR = (0, 0, 0, 0, 0, 0.157, 0.486, 1.214, 0.971, 0.657, 0.571, 0.714,
+                       0.714, 0.814, 0.957, 1.514, 1.8, 1.7, 0.957, 0.457, 0.257, 0.2, 0.114, 0.1)
+# [DOC] same slide; checked: Schrank et al. 2025, Table 2, Los Angeles-Long Beach-Anaheim, 2024 person-hours
+LA_DELAY_HOURS_PER_YR = 1_089_623_000
+# Part of that delay inside the 10-node region: model area 337.4 sq mi [DOC: meeting slides 2] / 1,655 sq mi, the
+# urban area TTI's figure covers [SRC: Schrank et al. 2025, Exhibit 26]. Assumes delay is spread evenly over it [ASSUMPTION].
+# (The table's 0.0831 factor divides by LA COUNTY's area, so it does not match this delay figure.)
+MODEL_SHARE_OF_LA_DELAY = 337.4 / 1655
+
+# ---------------------------------------------------------------------------
+# 8. Vehicle-count runs (fleet_scale.py)
+# ---------------------------------------------------------------------------
+VEHICLE_COUNTS = (100, 1000, 10000)   # [USER] total vehicles, human + AV
+AV_SHARES = (0.02, 0.04, 0.06, 0.08, 0.10)   # [USER] 2-10 % of the vehicles are AVs
+TRIPS_PER_HUMAN_VEHICLE = 4.0         # [ASSUMPTION] trips a day; makes 1,000 vehicles = the main model's 4,000 trips
+REQUESTS_PER_AV_DAY = 170 / 15        # same as the main model
+SESSION_MIN = 35.0                    # depot choice: typical session, 126 mi at 3.6 mi/min (deck appendix A5)
+AVS_PER_PORT = 14                     # [SRC: AVFleetTech 2026a] Avomo's Austin depot: 36 chargers for 500-1,000 AVs = 14-28;
+                                      #   the low end, because model trips (and energy per AV) are longer than Waymo's
+ZONE_SQ_MI = 337.4 / 10               # [DOC: meeting slides 2] model area / nodes

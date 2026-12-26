@@ -277,36 +277,28 @@ def fig_placement_heatmap(cond, rates, path):
 
 
 def fig_placement_ranking(ann, path):
+    """Rider wait only. Traffic is reported as % change from baseline: traffic_metric.py, fig19."""
     from matplotlib.ticker import MaxNLocator
     a = ann[ann.config != "base"].sort_values("d_annual_rider_wait")
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), gridspec_kw=dict(wspace=0.5))
-    best = a.config.iloc[0]
-    for ax, col, se, scale, title, unit, fmt in (
-            (axes[0], "d_annual_rider_wait", "se", 1.0, "Rider wait, annual-weighted", "min per request", "{:+.2f}"),
-            (axes[1], "d_annual_human_delay", None, 60.0, "Human-driver delay, annual-weighted",
-             "seconds per trip", "{:+.1f}")):
-        y = np.arange(len(a))
-        vals = a[col].values * scale
-        err = 1.96 * a[se].values * scale if se else np.zeros(len(a))
-        colors = [BLUE if c == best else "#a9c8ee" for c in a.config]
-        ax.barh(y, vals, height=0.55, color=colors, xerr=(err if se else None),
-                error_kw=dict(ecolor=INK2, lw=1, capsize=3))
-        ax.axvline(0, color=INK2, lw=1)
-        ax.set_yticks(y, [f"+{s}" for s in a.site])
-        ax.invert_yaxis()
-        lo = min((vals - err).min(), 0)
-        span = max(abs(lo), (vals + err).max(), 1e-6)
-        ax.set_xlim(lo - 0.35 * span, max((vals + err).max(), 0) + 0.08 * span)
-        for yi, v, e in zip(y, vals, err):
-            ax.text(min(v - e, 0) - 0.03 * span, yi, fmt.format(v), va="center", ha="right", fontsize=8.5, color=INK)
-        ax.xaxis.set_major_locator(MaxNLocator(5))
-        _vgrid(ax)
-        ax.set_xlabel(f"change vs. existing 4 depots ({unit})")
-        ax.set_title(title, fontsize=11)
-    fig.suptitle("Which 5th depot helps most over a year?", x=0.01, ha="left", fontsize=13, fontweight="bold",
-                 y=1.03)
-    _note(fig, "Annual weight: 365 ordinary days + each hazard scenario x annual rate x days of impact. "
-          "Bars left of 0 are improvements. Whiskers: 95% CI of the paired difference.", y=-0.06)
+    fig, ax = plt.subplots(figsize=(7, 4.4))
+    y = np.arange(len(a))
+    vals, err = a.d_annual_rider_wait.values, 1.96 * a.se.values
+    ax.barh(y, vals, height=0.55, color=[BLUE if c == a.config.iloc[0] else "#a9c8ee" for c in a.config], xerr=err,
+            error_kw=dict(ecolor=INK2, lw=1, capsize=3))
+    ax.axvline(0, color=INK2, lw=1)
+    ax.set_yticks(y, [f"+{s}" for s in a.site])
+    ax.invert_yaxis()
+    lo = min((vals - err).min(), 0)
+    span = max(abs(lo), (vals + err).max(), 1e-6)
+    ax.set_xlim(lo - 0.35 * span, max((vals + err).max(), 0) + 0.08 * span)
+    for yi, v, e in zip(y, vals, err):
+        ax.text(min(v - e, 0) - 0.03 * span, yi, f"{v:+.2f}", va="center", ha="right", fontsize=8.5, color=INK)
+    ax.xaxis.set_major_locator(MaxNLocator(5))
+    _vgrid(ax)
+    ax.set_xlabel("change in rider wait vs. existing 4 depots (min per request)")
+    ax.set_title("Which 5th depot helps riders most over a year?")
+    _note(fig, "Annual weight: 365 ordinary days + each hazard scenario x annual rate x days of impact.\n"
+          "Bars left of 0 are improvements. Whiskers: 95% CI of the paired difference.", y=-0.09)
     fig.savefig(path, dpi=180, bbox_inches="tight")
     plt.close(fig)
 
@@ -501,12 +493,13 @@ def main():
         md.append(md_table(ann.sort_values("d_annual_rider_wait"),
                            [("Config", "config"), ("Site", "site"), ("Rider wait (min)", "annual_rider_wait"),
                             ("Δ wait vs base", "d_annual_rider_wait"), ("SE", "se"),
-                            ("Unserved %", "annual_unserved_pct"), ("Human delay (min/trip)", "annual_human_delay"),
-                            ("Δ human delay", "d_annual_human_delay"),
+                            ("Unserved %", "annual_unserved_pct"),
                             ("Mean Δ wait over hazard scenarios", "mean_d_wait_over_hazards")],
                            {k: "{:.3f}" for k in ("annual_rider_wait", "d_annual_rider_wait", "se",
-                                                  "annual_unserved_pct", "annual_human_delay",
-                                                  "d_annual_human_delay", "mean_d_wait_over_hazards")}))
+                                                  "annual_unserved_pct", "mean_d_wait_over_hazards")}))
+        from . import traffic_metric as TM
+        if os.path.exists(TM.OUT):
+            md.append(TM.markdown(*TM.report()))
         # stall-trigger sensitivity
         sens = []
         for cfg in ann.config:

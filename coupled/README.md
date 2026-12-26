@@ -27,6 +27,8 @@ python -m coupled.check_av_demand                # is AV demand a scaled-down ri
 python -m coupled.calibrate_row8                 # row 8 probability (already set in config.py)
 python -m coupled.experiments all                # ~3,000 simulated days, ~15 min on 2 cores
 python -m coupled.experiments placement_more     # +2,340 days: more seeds for the placement ranking
+python -m coupled.traffic_metric run             # % change from baseline traffic, ~30 min on 2 cores
+python -m coupled.fleet_scale run               # vehicle-count runs, ~14 min on 2 cores; then: report
 python -m coupled.report                         # tables -> results/, figures -> figures/
 ```
 
@@ -37,6 +39,8 @@ python -m coupled.report                         # tables -> results/, figures -
 | `sim.py` | `CoupledSim`: traffic v3 + grid layer + several fleets + the new failure modes |
 | `experiments.py` | Placement, multi-fleet and showcase runs (common random numbers, 2 worker processes) |
 | `report.py` | Annual weighting, paired differences, figures, `results/summary.md` |
+| `traffic_metric.py` | Traffic metric: % change in congestion delay from baseline traffic (section 4), its runs, tables and fig 19 |
+| `fleet_scale.py` | 100 to 10,000 vehicles with 2-10% AVs (section 5.5), fig 20 |
 | `check_av_demand.py`, `calibrate_row8.py` | The AV demand check and the row-8 calibration |
 | `results/` | One row per simulated day (`*_runs.csv`) and the summaries |
 | `figures/` | Everything below, at 180 dpi for slides |
@@ -250,7 +254,21 @@ correlated through the feeder. Row 17 is not in the table.
 - Capacity = base (30 /h freeway, 12 /h arterial, model vehicles) x `cap_factor()`.
 - Travel-time index = 1 + 0.15 x (q / capacity)^4, capped at 6; travel time = free-flow minutes x that index.
 
-Congestion metrics (`metrics()`):
+**Traffic metric (headline): % change from baseline traffic** (`traffic_metric.py`):
+
+- **Baseline traffic** = ordinary weekday (recurring congestion + everyday incidents), existing 4 depots, same seed.
+- `% change = 100 x (delay in the case - baseline delay) / baseline delay`, summed over days.
+- **By hour** (`results/traffic_pct_by_hour.csv`): the baseline for hour h is the day's baseline delay x that hour's
+  share of LA's real delay, from the "Cost of congestion" slide (TTI Urban Mobility Report). The model's own share is
+  listed beside it as a check. Dividing by the model's own hourly delay would blow up after 20:00, where it has
+  almost none.
+- Only trips that finish on both days are compared, and the share that can't finish is reported beside it. Per-trip
+  averages alone would make a flood that cuts off Playa del Rey look like less traffic.
+- Yearly value: the annual weighting below, all in % of the same baseline. 0% = baseline, negative = improvement.
+- Time equivalent: 1% = 10.9 M person-hours a year over the LA urban area (1,089.6 M in 2024, same slide), or about
+  2.2 M in the model region if delay is spread evenly over the urban area's 1,655 sq mi [ASSUMPTION].
+
+Raw congestion outputs (`metrics()`), kept for checks and the ablation:
 
 - **Human delay per trip** = mean over finished trips of (actual time - free-flow fastest time on the intact network),
   logged in `leg_done()`. It includes detours, time stuck on closed roads and waiting with no route.
@@ -304,11 +322,23 @@ Annual-weighted rider wait with the existing four depots: **7.39 min**.
   nothing failed; Hollywood gets 63%, Mid-City 54%, Pasadena 53%. Any plan to grow the 5th depot points to Downtown.
 - **Why the east side (interpretation, not measured directly).** All four existing depots are on the Westside, so
   AVs that end trips in Hollywood, Downtown or Pasadena drive back west to charge. A depot east of Culver City
-  shortens those trips; human-driver delay also drops ~2 s per trip, consistent with less empty AV driving.
+  shortens those trips; traffic also drops slightly (below), consistent with less empty AV driving.
 
 ![Heatmap](figures/fig3_placement_heatmap.png)
 
 ![Grid N-1](figures/fig10_grid_n1_sites.png)
+
+**Traffic, % change from baseline** (definition in section 4; settings of the Dec 2026 deck, not the 3.5 mi/kWh used in
+the rest of this section):
+
+![Traffic](figures/fig19_traffic_pct_change.png)
+
+- Hazard days, existing 4 depots: earthquake +511%, wildfire 3 roads +204%, wildfire 1 road +55%, rain +55%, 500-yr
+  flood +32% (20% of trips can't finish), major event day +29%, PSPS +3%, line fault within noise.
+- A 5th depot cuts yearly traffic by 0.6-0.8% at Hollywood, Downtown, Pasadena or Mid-City. Their intervals overlap,
+  so traffic does not separate them. West Hollywood -0.3%; Playa del Rey none.
+- That 0.6-0.8% comes with AVs at ~5.7% of vehicle miles. A 900-AV fleet is closer to 0.3-0.8% of the region's miles,
+  so expect a much smaller effect at today's fleet size.
 
 ### 5.2 Grid outages now cause congestion
 
@@ -370,6 +400,31 @@ Waymo 15 AVs; Tesla 5, 10 or 15 AVs with proportional demand. Annual-weighted ri
 Full tables: `results/summary.md`, `results/placement_annual.csv`, `results/placement_by_scenario.csv`,
 `results/fleets_summary.csv`.
 
+### 5.5 How many vehicles, and how many of them AVs?
+
+100 (run twice, different days), 1,000 and 10,000 vehicles in total, each with 2-10% AVs. Ordinary weekdays, existing 4
+depots, 20 days each (10 for 10,000 vehicles). `results/fleet_scale_summary.csv` has every column, `fleet_scale_runs.csv`
+every day.
+
+![Vehicle count](figures/fig20_vehicle_count.png)
+
+| Vehicles | AVs | AVs' share of miles | Human delay (min/trip) | Change vs 0% AVs | Rider wait (min) | Unserved |
+|---|---|---|---|---|---|---|
+| 100 (a) | 2 -> 10 | 10 -> 35% | 0.1 -> 0.2 | noise | 25.4 -> 17.1 | 11 -> 0.4% |
+| 100 (b) | 2 -> 10 | 9 -> 36% | 0.1 -> 0.2 | noise | 23.9 -> 17.2 | 14 -> 0.4% |
+| 1,000 | 20 -> 100 | 8 -> 30% | 4.9 -> 6.7 | +9 -> +49% | 15.1 -> 8.1 | 0.1 -> 0% |
+| 10,000 | 200 -> 1,000 | 5 -> 22% | 96 -> 97 | +0.2 -> +0.8% | 46.7 -> 41.8 | 50 -> 46% |
+
+- **The road capacities fit about 1,000 vehicles.** 100 leaves the roads empty; 10,000 gridlocks them (the travel-time
+  cap of 6x is reached almost everywhere), so AV share no longer matters there. With roads scaled to the vehicle count,
+  10,000 vehicles behave like 1,000: +10% to +53% delay from 2% to 10% AVs.
+- **2% of vehicles is not 2% of traffic.** An AV drives ~205-235 miles a day, a human vehicle ~51 (4 trips), so 10% AVs
+  drive ~30% of the miles. The table's 5% share of VMT (Assumptions!C9) is about 1.2% of vehicles, by interpolation.
+- Demand is not held constant: an AV replaces one vehicle's 4 trips but serves 11 rides, so the extra delay is from more
+  trips as well as empty miles.
+- Rider waits include driving inside the zone (square-root law, `fleet_scale.py`), so they are not comparable with the
+  15-AV results above.
+
 ---
 
 ## Modeling limits
@@ -408,3 +463,16 @@ Outside sources used for parameters or checks (Failure Mode Table sources are on
 - LA ride-hail peak Saturday 9 p.m.: TCRP Research Report 195 (2018), nap.edu/24996.
 - Ride-hail ~12x taxi trips in SF: SFCTA, *TNCs Today* (2017).
 - No public data on a driverless Tesla fleet in LA; fleet size is a sweep.
+
+Added Dec 26, 2026 (traffic metric, vehicle-count runs):
+
+- LA congestion delay, 1,089,623,000 person-hours in 2024 (Table 2), and the urban area it covers, 1,655 sq mi (Exhibit 26):
+  Schrank, D., L. Albert, K. Jha, and B. Eisele (2025, August). *2025 Urban Mobility Report*. Texas A&M Transportation
+  Institute. static.tti.tamu.edu/tti.tamu.edu/documents/mobility-report-2025.pdf. The hourly delay shares come from meeting
+  slides 2, which cite the same source's data page (mobility.tamu.edu/umr/congestion-data); the report shows them only as
+  charts, so they were not checked.
+- Distance to the nearest idle vehicle (square-root law): Larson, R. C. and A. R. Odoni (1981). *Urban Operations Research*,
+  ch. 3. Prentice-Hall. web.mit.edu/urban_or_book/www/book
+- Chargers per AV, 36 chargers for 500-1,000 vehicles at Avomo's Austin depot (trade site quoting a site visit, not a primary
+  source): AVFleetTech (2026a, May 18). *The utility interconnection bottleneck*.
+  avfleettech.com/utility-interconnection-bottleneck-av-fleet
