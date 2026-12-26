@@ -21,6 +21,7 @@ FS = 8.2
 
 
 def draw(path):
+    plt.rcdefaults()                       # the same picture whoever calls it
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Liberation Serif", "Tinos", "DejaVu Serif"],
                          "mathtext.fontset": "stix", "savefig.bbox": "standard"})
     P = Params()
@@ -137,7 +138,7 @@ def draw(path):
     for t, right, bottom in boxed:
         (x_, y_), (x2, _) = inv.transform(t.get_window_extent(fig.canvas.get_renderer()).get_points())
         assert x2 <= right - 0.4 and y_ >= bottom + 0.3, f"text leaves its box: {t.get_text()}"
-    fig.savefig(path, dpi=400)
+    fig.savefig(path, dpi=400, facecolor="white")
     return fig
 
 

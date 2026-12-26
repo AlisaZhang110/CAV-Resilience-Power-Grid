@@ -2,6 +2,7 @@
 calibrate_outages.py -- repair times that make the simulated feeder reproduce each utility's published reliability.
 
     python -m coupled.calibrate_outages          # prints REPAIR_MEAN_MIN and MED_REPAIR_MEAN_MIN for config.py, then checks
+    python -m coupled.calibrate_outages check    # only checks the values in config.py
 
 SAIFI counts every customer that loses power for more than 5 minutes, so it is matched BEFORE switching: the fault rate per
 line is SAIFI / sum of the shares interrupted (grid_layer.outages.calibrate_line_rate). Customers that the tie switches can
@@ -15,6 +16,7 @@ The check then simulates faults through the same code as the main model and meas
 import csv
 import math
 import os
+import sys
 
 import numpy as np
 
@@ -63,7 +65,7 @@ def med_minutes(f, mean, n, seed):
     return s[:, 1].sum() / s[:, 0].sum(), s[:, 0].mean()
 
 
-def main(n=4000, n_med=1000):
+def main(n=4000, n_med=2400, n_check=1000, search=True):
     f = Feeder()
     lines = sorted(f.normal_lines)
     after = share_after_switching(f)
@@ -71,12 +73,14 @@ def main(n=4000, n_med=1000):
     r = sum(after.values()) / sum(before.values())
     print(f"share of interrupted customers that switching cannot re-feed: {r:.3f}")
     means = {u: solve_mean(x["caidi_min"], r) for u, x in C.RELIABILITY.items()}
-    lo, hi = 300.0, 1500.0
-    for _ in range(8):
-        mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if med_minutes(f, mid, n_med, 99)[0] < C.MED["caidi_min"] else (lo, mid)
+    if search:
+        lo, hi = 300.0, 1500.0
+        for _ in range(8):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if med_minutes(f, mid, n_med, 99)[0] < C.MED["caidi_min"] else (lo, mid)
+        print("MED_REPAIR_MEAN_MIN =", round(lo, -1))
     print("REPAIR_MEAN_MIN =", {u: round(m, 1) for u, m in means.items()})
-    print("MED_REPAIR_MEAN_MIN =", round(lo, -1))
+    lo = C.MED_REPAIR_MEAN_MIN
     rng, rows = np.random.default_rng(2), []
     for u, x in C.RELIABILITY.items():
         lam = calibrate_line_rate(f, x["saifi"])[0]
@@ -84,7 +88,7 @@ def main(n=4000, n_med=1000):
         rows.append(dict(case=u, target_saifi=x["saifi"], model_saifi=round(lam * len(lines) * ev[:, 0].mean(), 3),
                          target_min_per_interruption=x["caidi_min"], model_min_per_interruption=round(ev[:, 1].sum() / ev[:, 0].sum(), 1),
                          mean_repair_min=round(means[u], 1), faults_per_yr=round(lam * len(lines), 2)))
-    m, share = med_minutes(f, lo, n_med, 3)
+    m, share = med_minutes(f, lo, n_check, 3)       # other storms than those used to fit
     rows.append(dict(case="Major event day (each feeder)", target_saifi=C.MED["saifi"], model_saifi=C.MED["saifi"],
                      target_min_per_interruption=C.MED["caidi_min"], model_min_per_interruption=round(m, 1),
                      mean_repair_min=round(lo), faults_per_yr=round(C.MED["saifi"] / share, 3)))
@@ -97,4 +101,4 @@ def main(n=4000, n_med=1000):
 
 
 if __name__ == "__main__":
-    main()
+    main(search="check" not in sys.argv)

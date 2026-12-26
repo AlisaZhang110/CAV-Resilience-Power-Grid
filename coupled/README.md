@@ -374,8 +374,9 @@ Over a year, 88.9% of riders are on time with the existing four depots.
 | Playa del Rey (7) | -0.03 ± 0.20 | -0.02 ± 0.04 | -0.03 |
 
 - **Downtown minus Hollywood**, paired by day: -0.08 ± 0.26 points on time, -0.04 ± 0.07 min of wait.
-- **The gain comes from ordinary days, not from hazards.** It is +1.3 to +1.4 points on an ordinary day. On storm, PSPS, wildfire
-  and earthquake days a 5th depot changes little, because the service is suspended or the roads are closed (5.3, 5.4).
+- **It is an everyday gain, not a hazard gain.** Riders on time rise by 1.3-1.4 points on an ordinary day and by about as much on a
+  storm day (1.4-1.6), but by -0.7 to +0.9 on PSPS, 3-road wildfire and earthquake days, where the service is suspended or
+  roads are closed. A 5th depot does not speed up recovery either (5.4).
 - **Grid strength still favors Downtown (fig 10).** After switching, a 2-charger depot keeps full power under 91% of single-line
   outages Downtown, 72% in Hollywood and 66% in Pasadena. This does not reach riders today, because chargers are busy
   only ~7% of the day; it would matter for bigger depots. It rests on the placeholder bus table.
