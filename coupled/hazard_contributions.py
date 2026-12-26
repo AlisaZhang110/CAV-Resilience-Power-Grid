@@ -109,7 +109,7 @@ def run(js, procs=2):
         w = None
         for i, r in enumerate(pool.imap_unordered(run_job, js, chunksize=2)):
             if w is None:
-                w = csv.DictWriter(f, fieldnames=list(r.keys()), extrasaction="ignore")
+                w = csv.DictWriter(f, fieldnames=list(r.keys()) if new else next(csv.reader(open(OUT))), extrasaction="ignore", lineterminator="\n")
                 if new:
                     w.writeheader()
             w.writerow(r)

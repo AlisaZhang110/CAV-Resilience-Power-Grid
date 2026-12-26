@@ -120,6 +120,8 @@ def build_scenarios(feeder):
             d["blocks"].append((u, v, 0, DAY))
         # [DOC row 14] common-cause wind event: coincides with PSPS / MED -> WUI zone de-energized
         d["grid"].append(psps(0.0, 36.0))
+        # LADWP cut power in the Jan 2025 fire areas [SRC: S&P Global; APPA], so Hollywood is dark too, zone or not
+        d["grid"].append(HazardEvent("row14_LADWP", 0.0, 36.0, buses=[C.NODE_BUS[9]]))
         return d
 
     def s_flood100(rng):
@@ -169,7 +171,7 @@ def build_scenarios(feeder):
         Scenario("fire1", "Wildfire, 1 edge closed", "13", H(1.26479921e-05), 10,
                  "[DOC] column H; median closure 1-2 weeks -> 10 days", s_fire1),
         Scenario("fire3", "Wildfire, 3 edges + PSPS", "14 (+12)", H(1.824229629e-06), 1.5,
-                 "[DOC] column H; common-cause wind event", s_fire3),
+                 "[DOC] column H; common-cause wind event; Hollywood dark too", s_fire3),
         Scenario("flood100", "Flood, 100-yr edge", "15", 0.008 * len(C.FLOOD100_EDGES), 1,
                  "[DOC] 0.8%/yr per SFHA edge x 1 edge", s_flood100),
         Scenario("flood500", "Flood, 500-yr regional", "16", 0.002, 2,

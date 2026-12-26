@@ -21,8 +21,7 @@ Annual value: sum_s rate_s x days_s / 365 x (% change on a scenario-s day), the 
 baseline for everything means the terms add up. A layout's traffic improvement is its annual value minus the
 existing-4 annual value, in % of baseline traffic.
 
-Settings are those of the Dec 2026 deck: 2.0 mi/kWh, 35-min sessions, Hollywood outside the PSPS zone (but dark on
-3-road wildfire days), dark-signal stall at exactly P = 0.5 (average of a run with and a run without it).
+The dark-signal stall is at exactly P = 0.5 (average of a run with and a run without it).
 
     python -m coupled.traffic_metric run       # ~3,050 simulated days, ~30 min on 2 cores; resumes if stopped
     python -m coupled.traffic_metric report    # tables -> results/traffic_pct_*.csv, figure -> figures/fig19
@@ -31,8 +30,6 @@ import csv
 import os
 import sys
 import time
-from heapq import heappop, heappush
-from itertools import count
 from multiprocessing import Pool
 
 import numpy as np
@@ -85,47 +82,14 @@ def hours_per_year(pct):
 
 
 # ============================================================ runs
-def _fast_routes(self):
-    """Same result as v3's Sim.routes() (same Dijkstra, same tie-breaking as networkx), without the graph overhead."""
-    if self._route_t == self.t:
-        return self._dist, self._paths
-    from av_traffic_sim_tod import EDGES, NODES, ekey
-    adj = {n: [] for n in NODES}
-    for u, v, _ in EDGES:
-        if ekey(u, v) not in self.blocked:
-            adj[u].append((v, self.travel_time(u, v)))
-            adj[v].append((u, self.travel_time(v, u)))
-    self._dist, self._paths = {}, {}
-    for s in NODES:
-        dist, seen, paths, c = {}, {s: 0}, {s: [s]}, count()
-        fringe = [(0, next(c), s)]
-        while fringe:
-            d, _, v = heappop(fringe)
-            if v in dist:
-                continue
-            dist[v] = d
-            for u, w in adj[v]:
-                if u not in dist and (u not in seen or d + w < seen[u]):
-                    seen[u] = d + w
-                    heappush(fringe, (d + w, next(c), u))
-                    paths[u] = paths[v] + [u]
-        self._dist[s], self._paths[s] = dist, paths
-    self._route_t = self.t
-    return self._dist, self._paths
-
-
 def _init():
     FS._init()
-    from .sim import CoupledSim
-    CoupledSim.routes = _fast_routes
-    _W["maps"] = {"deck": FS.targeted()["hwd_nowui"], "fire3": FS.M0}
 
 
 def _day(built, scen, seed, stall):
     from .scenarios import ordinary
     from .sim import CoupledSim
-    m = "fire3" if scen == "fire3" else "deck"       # LADWP cut power in the Jan 2025 fire areas, but runs no PSPS
-    feeder = FS._feeder(m, _W["maps"][m])
+    feeder = FS._feeder("M0", FS.M0)
     ev = ordinary(None) if scen == "ordinary" else \
         FS._W["scen"][scen].make(np.random.default_rng([seed, FS.SCEN_ORDER.index(scen)]))
     C.STALL_ON_DARK_SIGNALS, C.STALL_P_GIVEN_DARK = stall, 1.0

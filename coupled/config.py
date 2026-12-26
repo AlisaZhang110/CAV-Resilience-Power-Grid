@@ -27,20 +27,24 @@ CANDIDATE_SITES = (3, 6, 7, 8, 9, 10)  # [USER] "one more depot in one of the ot
 PORTS_PER_DEPOT = 2                   # [ASSUMPTION] model ports per depot (same as the v3 README example)
 PORT_MW = 0.108                       # [DOC] 1.8 kWh/min per charger = 108 kW (notes "Waymo Number Breakdown")
 DEPOT_RATED_MW = PORTS_PER_DEPOT * PORT_MW
+MI_PER_KWH = 2.0                      # [SRC: eletric-vehicles.com] 50-60 kWh/100 mi estimated for Waymo's I-Pace, and
+                                      #   90 kWh x 2.0 = the 180-mi range in the notes. Was 3.5 until Dec 26, 2026
+SESSION_MIN = 35.0                    # typical session used in depot choice: 126 mi at 3.6 mi/min. Was 20 at 3.5 mi/kWh
 
 # ---------------------------------------------------------------------------
 # 2. Road node <-> feeder bus  (the depot<->bus table the README asked for)
 # Every road node gets a bus, not only depot nodes, because the bus also feeds that
 # neighbourhood's traffic signals. [ASSUMPTION] The IEEE 33-bus feeder has no geography;
 # the mapping puts nodes that share a real hazard exposure on the matching placeholder zone:
-#   WUI zone (buses 18-21, 29-32): Santa Monica (Palisades / Santa Monica Mtns edge),
-#       Hollywood (Hollywood Hills), Pasadena (San Gabriel foothills / Eaton) -> 3 nodes,
-#       which also matches row 12's ">= 3 nodes" PSPS definition.
+#   WUI / PSPS zone (buses 18-21, 29-32): Santa Monica (SCE), Pasadena (PWP) -> 2 nodes; row 12 says >= 3.
+#   Hollywood: bus 28, just upstream of the zone. It is served by LADWP, which runs no proactive PSPS
+#       [SRC: CA Assembly U&E background], so a PSPS leaves it on (it was on bus 29, inside the zone, until Dec 26,
+#       2026). It still goes dark on 3-road wildfire days (scenarios.s_fire3).
 #   Floodplain (buses 22-24, Ballona Creek): Culver City (500-yr), Playa del Rey (100-yr).
 #   Trunk / main feeder: Sawtelle, Downtown (near the substation, strong), West Hollywood,
 #       Mid-City (mid-feeder, weaker), LAX (lower lateral).
 # ---------------------------------------------------------------------------
-NODE_BUS = {1: 21, 2: 3, 3: 7, 4: 26, 5: 22, 6: 2, 7: 23, 8: 10, 9: 29, 10: 32}
+NODE_BUS = {1: 21, 2: 3, 3: 7, 4: 26, 5: 22, 6: 2, 7: 23, 8: 10, 9: 28, 10: 32}
 
 # The grid layer reads params.DEPOTS. Every site is attached as a (possibly 0-MW) load so one
 # Feeder object serves every placement; an unbuilt site simply demands 0 MW.
@@ -87,8 +91,10 @@ STALL_SHORT_MIN = (2.0, 10.0)     # [DOC] >= 2 min by definition, most self-reso
 STALL_TOW_MIN = (60.0, 120.0)     # [DOC] manual retrievals ~1-2 h
 STALL_SUSPEND_H = (6.0, 20.0)     # [DOC] "~6 h to next day"; Dec 2025 SF pause ran Sat evening -> Sun afternoon
 STALL_DARK_NODES = 3              # [ASSUMPTION] trigger: >= 3 of 10 nodes with dark signals (Dec 2025 SF:
-                                  #   ~1/3 of PG&E SF customers out, >7,000 signals dark [DOC row 7 notes])
+                                  #   ~1/3 of San Francisco out; Waymo AVs crossed >7,000 dark signals [SRC: Waymo 2025], a count of crossings, not signals)
 STALL_P_GIVEN_DARK = 0.5          # [ASSUMPTION] one documented event; same for every company (GAP)
+STALL_SET = None                  # None = draw each company's stall with that P. A set of companies = exactly those stall;
+                                  #   experiments.py averages over every subset, which gives P = 0.5 exactly
 STALL_ON_DARK_SIGNALS = True      # switch for the sensitivity run (Waymo shipped a fix in Jan 2026)
 
 # Row 7b: battery depletion -> stalled in lane until towed [DOC]
@@ -99,7 +105,7 @@ AMP_EXTRA_MIN = (5, 15, 30)       # [DOC] +5 / +15 / +30 min
 AMP_PER_AV_YEAR = 0.17            # [DOC] SFFD 2023: ~0.17 incidents per vehicle-year
 # P(obstruction | incident starts on an edge with an AV on it). Calibrated by
 # `python -m coupled.calibrate_row8` so the simulated rate is 0.17 per AV-year (seeds 0-19 weekday).
-AMP_P_GIVEN_PRESENT = 0.000187   # 37.5 AV-present incidents/day, 15 AVs (after fixes a-d)
+AMP_P_GIVEN_PRESENT = 0.000184   # 37.9 AV-present incidents/day, 15 AVs, 2.0 mi/kWh
 
 # ---------------------------------------------------------------------------
 # 6. Fleets
@@ -135,7 +141,6 @@ VEHICLE_COUNTS = (100, 1000, 10000)   # [USER] total vehicles, human + AV
 AV_SHARES = (0.02, 0.04, 0.06, 0.08, 0.10)   # [USER] 2-10 % of the vehicles are AVs
 TRIPS_PER_HUMAN_VEHICLE = 4.0         # [ASSUMPTION] trips a day; makes 1,000 vehicles = the main model's 4,000 trips
 REQUESTS_PER_AV_DAY = 170 / 15        # same as the main model
-SESSION_MIN = 35.0                    # depot choice: typical session, 126 mi at 3.6 mi/min (deck appendix A5)
 AVS_PER_PORT = 14                     # [SRC: AVFleetTech 2026a] Avomo's Austin depot: 36 chargers for 500-1,000 AVs = 14-28;
                                       #   the low end, because model trips (and energy per AV) are longer than Waymo's
 ZONE_SQ_MI = 337.4 / 10               # [DOC: meeting slides 2] model area / nodes

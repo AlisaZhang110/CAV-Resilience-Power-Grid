@@ -4,22 +4,17 @@ feeder_sensitivity.py -- does the placement ranking depend on the node <-> feede
 The IEEE 33-bus feeder has no geography, so config.NODE_BUS is an [ASSUMPTION]. This script reruns
 the placement experiment (base 4 depots + one candidate, Waymo only) under other mappings:
 
-  M0          the mapping in config.py (reference)
+  M0          the mapping in config.py (reference): Hollywood on bus 28, outside the PSPS zone
   dt_mid      Downtown (6) and Mid-City (8) swap buses: Downtown leaves the substation-adjacent bus 2
-  hwd_nowui   Hollywood (9) moves from bus 29 to bus 28: same lower lateral, just upstream of the WUI
-              zone, so a PSPS no longer de-energizes it (tests wildfire-zone exposure; LADWP, which
-              serves Hollywood, does not run proactive PSPS)
-  both        dt_mid + hwd_nowui
-  R1..Rk      random mappings that keep every node's hazard zone (WUI nodes on WUI buses, Culver City
-              on a 500-yr floodplain bus, Playa del Rey on the 100-yr bus 23, everyone else on a
-              non-zone bus) but draw its electrical position at random -> pure feeder-position effect
-
-Energy: 2.0 mi/kWh and a 35-min session in depot choice (the settings used in the Dec 2026 deck;
-the repo's main branch still has 3.5 mi/kWh and 20 min). Patched at runtime, no other file changes.
+  hwd_wui     Hollywood back inside the PSPS zone (bus 29), the setup used until Dec 26, 2026
+  both        dt_mid + hwd_wui
+  R1..Rk      random mappings: WUI nodes (Hollywood included) on random WUI buses, Culver City on a 500-yr
+              floodplain bus, Playa del Rey on the 100-yr bus 23, everyone else on a random non-zone bus
 
 Only scenarios with grid events can depend on the mapping (line fault, planned, MED, PSPS, wildfire
 3-edge, both floods). Ordinary, rain, wildfire 1-edge, fleet stall and earthquake (whole substation
 lost -> every bus dark under any mapping) are run once under M0 and reused for every mapping.
+The dark-signal stall is drawn at P = 0.5 here; experiments.py uses the exact 50 % average.
 
     python -m coupled.feeder_sensitivity run [n_random]
     python -m coupled.feeder_sensitivity report
@@ -40,9 +35,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")
 OUT = os.path.join(RES, "feeder_sensitivity_runs.csv")
 
-MI_PER_KWH = 2.0      # [SRC] deck slide 21 (EV news-site estimate 50-60 kWh/100 mi)
-SESSION_MIN = 35.0    # deck appendix A5: session ~35 min at 3.6 mi/min
-
 SCEN_ORDER = ["ordinary", "rain", "line_fault", "planned", "med", "psps", "fire1", "fire3",
               "flood100", "flood500", "quake", "stall"]
 MAP_DEP = ["line_fault", "planned", "med", "psps", "fire3", "flood100", "flood500"]
@@ -61,9 +53,9 @@ WUI_NODES, PLAIN_NODES = (1, 9, 10), (2, 3, 4, 6, 8)
 
 def targeted():
     dt = dict(M0); dt[6], dt[8] = M0[8], M0[6]
-    hw = dict(M0); hw[9] = 28
-    both = dict(dt); both[9] = 28
-    return {"M0": M0, "dt_mid": dt, "hwd_nowui": hw, "both": both}
+    hw = dict(M0); hw[9] = 29
+    both = dict(dt); both[9] = 29
+    return {"M0": M0, "dt_mid": dt, "hwd_wui": hw, "both": both}
 
 
 def random_maps(k, seed=2026):
@@ -83,35 +75,6 @@ def random_maps(k, seed=2026):
 _W = {}
 
 
-def _patch():
-    """2.0 mi/kWh and 35-min session, without editing sim.py."""
-    from . import sim as S
-    if getattr(S, "_fs_patched", False):
-        return
-    P0 = S.Params
-    S.Params = lambda: P0(mi_per_kwh=MI_PER_KWH)
-
-    def nearest_charger(self, node, co=None):
-        dist, _ = self.routes()
-        best = None
-        for c in self.working_chargers():
-            if co is not None and c not in self.access[co]:
-                continue
-            if c not in dist[node]:
-                continue
-            busy = len(self.charging_at[c]) + len(self.charge_queue[c])
-            wait = max(0, busy - C.PORTS_PER_DEPOT + 1) * SESSION_MIN / C.PORTS_PER_DEPOT
-            frac = self.depot_mw[c] / C.DEPOT_RATED_MW
-            slow = SESSION_MIN * (1.0 / max(frac, 0.05) - 1.0)
-            score = dist[node][c] + wait + slow
-            if best is None or score < best[0]:
-                best = (score, c)
-        return best[1] if best else None
-
-    S.CoupledSim.nearest_charger = nearest_charger
-    S._fs_patched = True
-
-
 def _set_map(m):
     C.NODE_BUS.clear(); C.NODE_BUS.update(m)            # mutate in place: sim.py reads C.NODE_BUS
     GP.DEPOTS.clear()
@@ -123,7 +86,6 @@ def _init():
     from av_traffic_sim_tod import load_profiles
     from .scenarios import build_scenarios
     from grid_layer.feeder import Feeder
-    _patch()
     _W["prof"] = load_profiles()
     _W["feeders"] = {}
     _set_map(M0)
@@ -180,7 +142,7 @@ def run(jobs, procs=2):
         w = None
         for i, r in enumerate(pool.imap_unordered(run_job, jobs, chunksize=4)):
             if w is None:
-                w = csv.DictWriter(f, fieldnames=list(r.keys()), extrasaction="ignore")
+                w = csv.DictWriter(f, fieldnames=list(r.keys()) if new else next(csv.reader(open(OUT))), extrasaction="ignore", lineterminator="\n")
                 if new:
                     w.writeheader()
             w.writerow(r)
@@ -231,7 +193,7 @@ def fig_sensitivity(t, p, path):
     from .report import plt, _vgrid, _note, NAMES, BLUE, ORANGE, AQUA, INK, INK2, MUTED
     order = t[t.mapping == "M0"].sort_values("d_annual").site.tolist()
     style = {"M0": (BLUE, "o", "your mapping (config.py)"), "dt_mid": (ORANGE, "s", "Downtown <-> Mid-City buses"),
-             "hwd_nowui": (AQUA, "D", "Hollywood outside PSPS zone"), "both": (INK, "^", "both changes")}
+             "hwd_wui": (AQUA, "D", "Hollywood inside PSPS zone"), "both": (INK, "^", "both changes")}
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), gridspec_kw=dict(wspace=0.55, width_ratios=[1.15, 1]))
     ax = axes[0]
     rnd = t[t.mapping.str.startswith("R")]
@@ -243,7 +205,7 @@ def fig_sensitivity(t, p, path):
             r = t[(t.mapping == k) & (t.site == s)]
             if r.empty:
                 continue
-            off = {"M0": -0.27, "dt_mid": -0.09, "hwd_nowui": 0.09, "both": 0.27}[k]
+            off = {"M0": -0.27, "dt_mid": -0.09, "hwd_wui": 0.09, "both": 0.27}[k]
             ax.errorbar(r.d_annual, i + off, xerr=1.96 * r.se, fmt=mk, color=c, ms=5, lw=1, capsize=2,
                         label=lab if i == 0 else None, zorder=3)
     ax.axvline(0, color=INK2, lw=1)

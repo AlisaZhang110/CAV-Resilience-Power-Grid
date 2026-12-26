@@ -35,8 +35,6 @@ import random
 import sys
 import time
 from collections import defaultdict
-from heapq import heappop, heappush
-from itertools import count
 from multiprocessing import Pool
 
 import numpy as np
@@ -108,32 +106,6 @@ class ScaledSim(CoupledSim):
         _, _, ff, cap = self.E[(u, v)]
         tti = 1 + self.p.bpr_alpha * (self.flow[(u, v)] / (cap * self.cap_factor(u, v))) ** self.p.bpr_beta
         return ff * min(tti, self.p.max_tti)
-
-    def routes(self):
-        if self._route_t == self.t:
-            return self._dist, self._paths
-        adj = {n: [] for n in NODES}
-        for u, v, _ in EDGES:
-            if ekey(u, v) not in self.blocked:
-                adj[u].append((v, self.travel_time(u, v)))
-                adj[v].append((u, self.travel_time(v, u)))
-        self._dist, self._paths = {}, {}
-        for s in NODES:                        # networkx's Dijkstra, same tie-breaking, without the graph overhead
-            dist, seen, paths, c = {}, {s: 0}, {s: [s]}, count()
-            fringe = [(0, next(c), s)]
-            while fringe:
-                d, _, v = heappop(fringe)
-                if v in dist:
-                    continue
-                dist[v] = d
-                for u, w in adj[v]:
-                    if u not in dist and (u not in seen or d + w < seen[u]):
-                        seen[u] = d + w
-                        heappush(fringe, (d + w, next(c), u))
-                        paths[u] = paths[v] + [u]
-            self._dist[s], self._paths[s] = dist, paths
-        self._route_t = self.t
-        return self._dist, self._paths
 
     def path_miles(self, path):
         k = tuple(path)
@@ -404,7 +376,7 @@ def ports_for(n_av):
 
 def _init():
     FS._init()
-    _W["feeder"] = FS._feeder("deck", FS.targeted()["hwd_nowui"])
+    _W["feeder"] = FS._feeder("M0", FS.M0)
 
 
 def _day(vehicles, share, seed, roads):

@@ -199,7 +199,7 @@ def fig_network(path):
     from av_traffic_sim_tod import COORDS, EDGES
     fig, ax = plt.subplots(figsize=(9.5, 6.6))
     xy = {n: (lon, lat) for n, (lat, lon) in COORDS.items()}
-    wui_nodes, flood_nodes = {1, 9, 10}, {5, 7}
+    wui_nodes, flood_nodes = {1, 10}, {5, 7}
     for n in wui_nodes:
         ax.scatter(*xy[n], s=2600, color=ORANGE, alpha=0.10, lw=0, zorder=1)
     for n in flood_nodes:

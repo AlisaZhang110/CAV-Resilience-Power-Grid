@@ -21,9 +21,11 @@ sim.py -- one simulated weekday with the grid layer and the traffic layer couple
 import math
 import random
 from collections import defaultdict
+from heapq import heappop, heappush
+from itertools import count
 
 from . import config as C
-from av_traffic_sim_tod import NODES, Params, Sim, ekey, load_profiles  # noqa: F401
+from av_traffic_sim_tod import EDGES, NODES, Params, Sim, ekey, load_profiles  # noqa: F401
 
 
 def _poisson(rng, lam):
@@ -74,6 +76,7 @@ class CoupledSim(Sim):
         """
         p = Params()
         p.hazards = ("1", "2", "4", "5")        # rows 9/10 now come from the grid layer
+        p.mi_per_kwh = C.MI_PER_KWH
         p.n_av = sum(f["n_av"] for f in fleets)
         p.av_requests_per_day = fleets[0]["requests_per_day"]
         p.chargers = frozenset(built)
@@ -152,7 +155,7 @@ class CoupledSim(Sim):
             if not self._cond_armed:
                 self._cond_armed = True
                 for co in self.companies:
-                    if self.r_cond.random() < C.STALL_P_GIVEN_DARK:
+                    if (self.r_cond.random() < C.STALL_P_GIVEN_DARK) if C.STALL_SET is None else co in C.STALL_SET:
                         self.start_stall(co, "7 (dark signals)")
         else:
             self._cond_armed = False
@@ -245,6 +248,33 @@ class CoupledSim(Sim):
             f *= sf
         return f
 
+    def routes(self):
+        """v3's Sim.routes() with networkx's Dijkstra written out (same tie-breaking, identical paths), ~2x faster."""
+        if self._route_t == self.t:
+            return self._dist, self._paths
+        adj = {n: [] for n in NODES}
+        for u, v, _ in EDGES:
+            if ekey(u, v) not in self.blocked:
+                adj[u].append((v, self.travel_time(u, v)))
+                adj[v].append((u, self.travel_time(v, u)))
+        self._dist, self._paths = {}, {}
+        for s in NODES:
+            dist, seen, paths, c = {}, {s: 0}, {s: [s]}, count()
+            fringe = [(0, next(c), s)]
+            while fringe:
+                d, _, v = heappop(fringe)
+                if v in dist:
+                    continue
+                dist[v] = d
+                for u, w in adj[v]:
+                    if u not in dist and (u not in seen or d + w < seen[u]):
+                        seen[u] = d + w
+                        heappush(fringe, (d + w, next(c), u))
+                        paths[u] = paths[v] + [u]
+            self._dist[s], self._paths[s] = dist, paths
+        self._route_t = self.t
+        return self._dist, self._paths
+
     # ------------------------------------------------------------------ movement
     def _tti(self, u, v, q, cf):
         cap = self.p.capacity_vph[self.g.edges[u, v]["cls"]] * cf
@@ -321,9 +351,9 @@ class CoupledSim(Sim):
             if c not in dist[node]:
                 continue
             busy = len(self.charging_at[c]) + len(self.charge_queue[c])
-            wait = max(0, busy - C.PORTS_PER_DEPOT + 1) * 20.0 / C.PORTS_PER_DEPOT   # ~20-min session
+            wait = max(0, busy - C.PORTS_PER_DEPOT + 1) * C.SESSION_MIN / C.PORTS_PER_DEPOT
             frac = self.depot_mw[c] / C.DEPOT_RATED_MW
-            slow = 20.0 * (1.0 / max(frac, 0.05) - 1.0)                          # partial power
+            slow = C.SESSION_MIN * (1.0 / max(frac, 0.05) - 1.0)                 # partial power
             score = dist[node][c] + wait + slow
             if best is None or score < best[0]:
                 best = (score, c)

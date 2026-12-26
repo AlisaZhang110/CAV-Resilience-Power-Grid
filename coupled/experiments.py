@@ -11,6 +11,7 @@ Every configuration sees the same seeds, so the same demand and the same hazard 
 Results: coupled/results/<experiment>_runs.csv (one row per simulated day).
 """
 import csv
+import itertools
 import os
 import sys
 import time
@@ -48,21 +49,43 @@ def events_for(key, seed):
     return _W["scen"][key].make(rng)
 
 
-def run_job(job):
+def _sim(job, stall_set):
     from .sim import CoupledSim
-    C.STALL_ON_DARK_SIGNALS = job.get("stall_on_dark", True)
-    ev = events_for(job["scenario"], job["seed"])
-    sim = CoupledSim(job["seed"], job["fleets"], job["access"], set(job["built"]), ev,
-                     _W["feeder"], signals=job.get("signals", True), profiles=_W["prof"]).run()
-    row = {k: job[k] for k in ("experiment", "config", "variant", "scenario", "seed")}
-    row.update(job.get("tags", {}))
-    row.update({k: round(v, 4) if isinstance(v, float) else v for k, v in sim.metrics().items()})
-    if job.get("hourly"):
-        row["_hourly"] = sim.hourly_series()
-    return row
+    C.STALL_ON_DARK_SIGNALS, C.STALL_SET = stall_set is not None, stall_set
+    return CoupledSim(job["seed"], job["fleets"], job["access"], set(job["built"]), events_for(job["scenario"], job["seed"]),
+                      _W["feeder"], signals=job.get("signals", True), profiles=_W["prof"]).run()
 
 
-def placement_jobs(n_ord=30, n_scen=10, start_ord=0, start_scen=0, extras=True):
+def run_job(job):
+    """One day. The dark-signal stall (P = 0.5 per company) is not drawn: if it can trigger, the day is run once for
+    every set of stalled companies (all equally likely) and the metrics are averaged, i.e. exactly 50 %.
+    Returns the averaged day and, for placement on big-grid days, the day without any stall (variant no_row7_trigger)."""
+    cos = [f["name"] for f in job["fleets"]]
+    on = job.get("stall_on_dark", True)
+    sim = _sim(job, set(cos) if on else None)
+    runs = [sim.metrics()]
+    none = runs[0]
+    if on and any("dark" in str(e["row"]) for e in sim.stall_log):
+        subsets = [set(c) for r in range(len(cos)) for c in itertools.combinations(cos, r)]
+        runs += [_sim(job, x).metrics() for x in subsets]
+        none = runs[1]                                      # subsets start with the empty set
+    avg = {k: float(np.mean([m[k] for m in runs])) for k in runs[0]}
+    out = []
+    for variant, m in ((job["variant"], avg), ("no_row7_trigger", none)):
+        if variant != job["variant"] and not (job["experiment"] == "placement" and variant == "no_row7_trigger"
+                                              and job["variant"] == "main" and job["scenario"] in BIG_GRID):
+            continue
+        row = {k: job[k] for k in ("experiment", "config", "variant", "scenario", "seed")}
+        row["variant"] = variant
+        row.update(job.get("tags", {}))
+        row.update({k: round(v, 4) if isinstance(v, float) else v for k, v in m.items()})
+        if job.get("hourly"):
+            row["_hourly"] = sim.hourly_series()
+        out.append(row)
+    return out
+
+
+def placement_jobs(n_ord=90, n_scen=25, start_ord=0, start_scen=0, extras=True):
     jobs = []
     cfgs = [("base", BASE)] + [(f"+{c}", BASE + (c,)) for c in C.CANDIDATE_SITES]
     for name, built in cfgs:
@@ -72,11 +95,6 @@ def placement_jobs(n_ord=30, n_scen=10, start_ord=0, start_scen=0, extras=True):
                 jobs.append(dict(experiment="placement", config=name, variant="main", scenario=scen, seed=s,
                                  built=built, fleets=[C.WAYMO], access={"Waymo": built},
                                  tags=dict(new_site=name[1:] if name != "base" else "")))
-        for scen in BIG_GRID:                               # sensitivity: no dark-signal fleet stall
-            for s in range(start_scen, start_scen + n_scen):
-                jobs.append(dict(experiment="placement", config=name, variant="no_row7_trigger", scenario=scen,
-                                 seed=s, built=built, fleets=[C.WAYMO], access={"Waymo": built},
-                                 stall_on_dark=False, tags=dict(new_site=name[1:] if name != "base" else "")))
     for scen in GRID_SCEN if extras else []:                # dark-signal coupling off, base layout
         for s in range(start_scen, start_scen + n_scen):
             for sig in (True, False):
@@ -123,7 +141,7 @@ def run(name, jobs, procs=2, append=False):
     rows = []
     with Pool(procs, initializer=_init) as pool:
         for i, r in enumerate(pool.imap_unordered(run_job, jobs, chunksize=4)):
-            rows.append(r)
+            rows += r
             if (i + 1) % 100 == 0:
                 print(f"  {name}: {i + 1}/{len(jobs)} days, {time.time() - t0:.0f} s", flush=True)
     if name == "showcase":
@@ -142,7 +160,7 @@ def run(name, jobs, procs=2, append=False):
     for r in rows:
         keys += [k for k in r if k not in keys]
     with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=keys, restval="")
+        w = csv.DictWriter(f, fieldnames=keys, restval="", lineterminator="\n")
         w.writeheader()
         w.writerows(sorted(rows, key=lambda r: (r["config"], r["variant"], r["scenario"], r["seed"])))
     print(f"{name}: {len(rows)} simulated days in {time.time() - t0:.0f} s -> results/{name}_runs.csv")
@@ -157,5 +175,3 @@ if __name__ == "__main__":
         run("fleets", fleet_jobs())
     if what in ("showcase", "all"):
         run("showcase", showcase_jobs())
-    if what == "placement_more":   # more seeds for the placement ranking (appended)
-        run("placement", placement_jobs(n_ord=60, n_scen=15, start_ord=30, start_scen=10), append=True)
