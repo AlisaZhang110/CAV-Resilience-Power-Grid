@@ -1,6 +1,10 @@
 """
 grid_coupling_studies.py -- coupling ablation, N-1 depot contingency and grid metrics (Dec 2026).
 
+NOT YET MOVED TO THE MODEL OF DEC 26, 2026 (one feeder per utility, 1 h switching, remote-assistance queue, on-time
+metric). The results in results/ come from the version before it; to rerun them, check out commit 6f6038a.
+Its coupling ablation is replaced by `python -m coupled.experiments ablation`; its N-1 and two-way grid runs stand.
+
 All runs: settings and mapping in config.py, same seeds as the deck.
 
 1. ablation  Which coupling produces each hazard-day result? Full factorial on

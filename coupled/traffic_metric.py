@@ -21,10 +21,9 @@ Annual value: sum_s rate_s x days_s / 365 x (% change on a scenario-s day), the 
 baseline for everything means the terms add up. A layout's traffic improvement is its annual value minus the
 existing-4 annual value, in % of baseline traffic.
 
-The dark-signal stall is at exactly P = 0.5 (average of a run with and a run without it).
+The days are those of `python -m coupled.experiments placement`, which stores the metric's columns with every run.
 
-    python -m coupled.traffic_metric run       # ~3,050 simulated days, ~30 min on 2 cores; resumes if stopped
-    python -m coupled.traffic_metric report    # tables -> results/traffic_pct_*.csv, figure -> figures/fig19
+    python -m coupled.traffic_metric           # tables -> results/traffic_pct_*.csv, figure -> figures/fig19
 """
 import csv
 import os
@@ -40,7 +39,7 @@ from . import feeder_sensitivity as FS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES, FIG = os.path.join(HERE, "results"), os.path.join(HERE, "figures")
-OUT = os.path.join(RES, "traffic_pct_runs.csv")
+RUNS = os.path.join(RES, "placement_runs.csv")
 HOURS = range(24)
 W = np.array(C.DELAY_SHARE_BY_HOUR, dtype=float)
 W = W / W.sum()
@@ -81,67 +80,18 @@ def hours_per_year(pct):
     return pct / 100.0 * C.LA_DELAY_HOURS_PER_YR * C.MODEL_SHARE_OF_LA_DELAY
 
 
-# ============================================================ runs
-def _init():
-    FS._init()
-
-
-def _day(built, scen, seed, stall):
-    from .scenarios import ordinary
-    from .sim import CoupledSim
-    feeder = FS._feeder("M0", FS.M0)
-    ev = ordinary(None) if scen == "ordinary" else \
-        FS._W["scen"][scen].make(np.random.default_rng([seed, FS.SCEN_ORDER.index(scen)]))
-    C.STALL_ON_DARK_SIGNALS, C.STALL_P_GIVEN_DARK = stall, 1.0
-    return CoupledSim(seed, [C.WAYMO], {"Waymo": built}, set(built), ev, feeder, profiles=FS._W["prof"]).run()
-
-
-def run_job(job):
-    """All 7 layouts on one (scenario, seed) day, each compared with that seed's baseline day."""
-    scen, seed = job
-    if _W.get("seed") != seed:
-        _W["seed"], _W["base"] = seed, _day(FS.BASE, "ordinary", seed, False).human_trip_delay
-    rows = []
-    for cfg, built in FS.CFGS:
-        sims = [("on", _day(built, scen, seed, True))]
-        if sims[0][1].stall_log and scen != "stall":       # the trigger fired: also run the day without it
-            sims.append(("off", _day(built, scen, seed, False)))
-        for trig, s in sims:
-            extra, ref, n, lost = matched_hours(s.human_trip_delay, _W["base"])
-            row = dict(config=cfg, scenario=scen, seed=seed, stall=trig if len(sims) == 2 else "none",
-                       trips_matched=n, trips_unfinished=lost, all_rider_wait=round(s.metrics()["all_rider_wait"], 4))
-            row.update({f"extra_{h:02d}": round(float(extra[h]), 3) for h in HOURS})
-            row.update({f"base_{h:02d}": round(float(ref[h]), 3) for h in HOURS})
-            rows.append(row)
-    return rows
-
-
-def run(procs=2):
-    os.makedirs(RES, exist_ok=True)
-    jobs = [(sc, s) for s in range(FS.N_ORD) for sc in FS.SCEN_ORDER if sc == "ordinary" or s < FS.N_SCEN]
-    done = set()
-    if os.path.exists(OUT):
-        done = {(r["scenario"], int(r["seed"])) for r in csv.DictReader(open(OUT))}
-    jobs = [j for j in jobs if j not in done]
-    print(f"{len(jobs)} scenario-days x 7 layouts to run", flush=True)
-    t0, new = time.time(), not os.path.exists(OUT)
-    with open(OUT, "a", newline="") as f, Pool(procs, initializer=_init) as pool:
-        w = None
-        for i, rows in enumerate(pool.imap_unordered(run_job, jobs, chunksize=6)):
-            if w is None:
-                w = csv.DictWriter(f, fieldnames=list(rows[0]))
-                if new:
-                    w.writeheader()
-            w.writerows(rows)
-            f.flush()
-            if (i + 1) % 20 == 0:
-                print(f"  {i + 1}/{len(jobs)}, {time.time() - t0:.0f} s", flush=True)
-    print(f"done in {time.time() - t0:.0f} s", flush=True)
+def columns(case, base):
+    """The metric's columns for one row of placement_runs.csv."""
+    extra, ref, n, lost = matched_hours(case, base)
+    row = dict(trips_matched=n, trips_unfinished=lost)
+    row.update({f"extra_{h:02d}": round(float(extra[h]), 3) for h in HOURS})
+    row.update({f"base_{h:02d}": round(float(ref[h]), 3) for h in HOURS})
+    return row
 
 
 # ============================================================ analysis
 def _arrays(df):
-    """{(config, scenario): (extra[day, 24], base[day, 24])}, days in seed order, stall on / off averaged 50:50."""
+    """{(config, scenario): (extra[day, 24], base[day, 24])}, days in seed order."""
     ex, ba = [f"extra_{h:02d}" for h in HOURS], [f"base_{h:02d}" for h in HOURS]
     g = df.groupby(["config", "scenario", "seed"])[ex + ba].mean().sort_index()
     return {k: (v[ex].to_numpy(), v[ba].to_numpy()) for k, v in g.groupby(level=["config", "scenario"])}
@@ -243,7 +193,8 @@ def fig_traffic(cond, ann, path):
 
 def report():
     from .report import _rates
-    df = pd.read_csv(OUT)
+    df = pd.read_csv(RUNS)
+    df = df[df.variant == "main"]
     cond, ann, hourly = tables(df, _rates())
     cond.to_csv(os.path.join(RES, "traffic_pct_by_scenario.csv"), index=False)
     ann.to_csv(os.path.join(RES, "traffic_pct_annual.csv"), index=False)
@@ -261,7 +212,7 @@ def markdown(cond, ann):
     f = {k: "{:+.1f}" for k in ("pct_vs_baseline", "lo", "hi")} | {"unfinished_trips_pct": "{:.1f}"}
     g = {k: "{:+.2f}" for k in ("layout_effect_pct", "lo", "hi")} | {"khours": "{:+,.0f}"}
     return ("\n## Traffic: % change in congestion delay from baseline (definition: `traffic_metric.py`)\n\n"
-            "Baseline = ordinary weekday, existing 4 depots. Settings of the Dec 2026 deck (2.0 mi/kWh). The 5th-depot "
+            "Baseline = ordinary weekday, existing 4 depots. The 5th-depot "
             "effect and its hours are for the model's AV share (~5.7% of vehicle miles); a 900-AV fleet is well below that.\n\n"
             + md_table(b, [("Hazard day, existing 4 depots", "label"), ("% change", "pct_vs_baseline"),
                            ("95% low", "lo"), ("95% high", "hi"), ("Trips that can't finish, %", "unfinished_trips_pct")], f)
@@ -271,9 +222,6 @@ def markdown(cond, ann):
 
 
 if __name__ == "__main__":
-    if (sys.argv[1] if len(sys.argv) > 1 else "run") == "run":
-        run()
-    else:
-        c_, a_ = report()
-        print(c_[c_.config == "base"].round(2).to_string(index=False))
-        print(a_.round(3).to_string(index=False))
+    c_, a_ = report()
+    print(c_[c_.config == "base"].round(2).to_string(index=False))
+    print(a_.round(3).to_string(index=False))

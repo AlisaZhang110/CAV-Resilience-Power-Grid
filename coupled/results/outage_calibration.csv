@@ -1,0 +1,5 @@
+case,target_saifi,model_saifi,target_min_per_interruption,model_min_per_interruption,mean_repair_min,faults_per_yr
+LADWP,0.66,0.658,168.0,169.0,241.8,2.9
+SCE,0.9037,0.919,107.321,108.3,144.7,3.98
+PWP,0.383,0.377,96.1,97.2,127.1,1.69
+Major event day (each feeder),0.1834,0.1834,516.914,597.5,751,0.367

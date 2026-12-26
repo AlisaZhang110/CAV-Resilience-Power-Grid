@@ -1,6 +1,11 @@
 """
 fleet_scale.py -- how many vehicles, and how many of them are AVs?
 
+NOT YET MOVED TO THE MODEL OF DEC 26, 2026 (one feeder per utility, 1 h switching, remote-assistance queue, on-time
+metric). The results in results/ come from the version before it; to rerun them, check out commit 6f6038a.
+Its runs are ordinary weekdays without outages, where the two versions give identical days, so the traffic results stand;
+its rider waits are not capped at 20 min.
+
 100, 100 (a repeat with other random days), 1,000 and 10,000 vehicles in total, each with 2, 4, 6, 8 and 10 % AVs [USER],
 on ordinary weekdays with the existing 4 depots. 0 % AVs is the reference for the traffic metric.
 

@@ -1,6 +1,10 @@
 """
 feeder_sensitivity.py -- does the placement ranking depend on the node <-> feeder-bus mapping?
 
+NOT YET MOVED TO THE MODEL OF DEC 26, 2026 (one feeder per utility, 1 h switching, remote-assistance queue, on-time
+metric). The results in results/ come from the version before it; to rerun them, check out commit 6f6038a.
+Its mapping test is replaced by `python -m coupled.experiments mapping`, which uses random_maps() from here.
+
 The IEEE 33-bus feeder has no geography, so config.NODE_BUS is an [ASSUMPTION]. This script reruns
 the placement experiment (base 4 depots + one candidate, Waymo only) under other mappings:
 

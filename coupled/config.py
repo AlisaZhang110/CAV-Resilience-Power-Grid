@@ -17,7 +17,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "grid"))
 sys.path.insert(0, os.path.join(ROOT, "traffic", "v3_time_of_day"))
 
-from grid_layer import params as GP  # noqa: E402
+try:
+    from grid_layer import params as GP  # noqa: E402
+except ImportError:      # PyPy worker (sim_worker.py): the grid is already solved, so pandapower is not needed
+    import importlib.util as _u
+    _s = _u.spec_from_file_location("grid_params", os.path.join(ROOT, "grid", "grid_layer", "params.py"))
+    GP = _u.module_from_spec(_s)
+    _s.loader.exec_module(GP)
 
 # ---------------------------------------------------------------------------
 # 1. Depots
@@ -45,6 +51,31 @@ SESSION_MIN = 35.0                    # typical session used in depot choice: 12
 #       Mid-City (mid-feeder, weaker), LAX (lower lateral).
 # ---------------------------------------------------------------------------
 NODE_BUS = {1: 21, 2: 3, 3: 7, 4: 26, 5: 22, 6: 2, 7: 23, 8: 10, 9: 28, 10: 32}
+
+# Which utility serves each node. Each utility's nodes hang on their own copy of the 33-bus feeder (same bus positions),
+# so a fault on one utility's feeder cannot darken another utility's nodes. [ASSUMPTION] one feeder per utility.
+UTILITIES = {
+    "LADWP": (2, 4, 6, 7, 8, 9),     # Sawtelle, LAX, Downtown, Playa del Rey, Mid-City, Hollywood
+    "SCE": (1, 3, 5),                # Santa Monica, West Hollywood, Culver City
+    "PWP": (10,),                    # Pasadena
+}
+NODE_UTILITY = {n: u for u, ns in UTILITIES.items() for n in ns}
+# Unplanned outages, major events excluded: interruptions per customer-year, and minutes per interruption
+RELIABILITY = {
+    "LADWP": dict(saifi=0.66, caidi_min=168.0),       # [SRC: LADWP 2025-26 Power Infrastructure Plan] calendar 2024
+    "SCE": dict(saifi=0.9037, caidi_min=107.321),     # [DOC row 9] SCE, 2016-2025 mean
+    "PWP": dict(saifi=0.383, caidi_min=96.1),         # [SRC: EIA-861 via HazardNow] 2022-2025 mean: SAIDI 36.8 / SAIFI 0.383
+}
+PLANNED = dict(saifi=0.3113, mean_min=300.183)        # [DOC row 11] SCE, used for all three [ASSUMPTION]
+MED = dict(saifi=0.1834, caidi_min=516.914, p_line=0.10, sigma=1.0)   # [DOC row 10] SCE rate and duration, used for all;
+                                                      #   p_line and sigma [ASSUMPTION]
+# Tie switches close 1 h after an unexpected fault (crew finds and isolates it, then switches): the switching time of the
+# Roy Billinton Test System [SRC: Allan et al. 1991, as used in IEEE 9028779]. Planned work and PSPS are switched in advance.
+SWITCH_MIN = 60
+# Mean line repair time that reproduces the minutes per interruption above once some customers are switched back after
+# SWITCH_MIN. From `python -m coupled.calibrate_outages`.
+REPAIR_MEAN_MIN = {"LADWP": 241.8, "SCE": 144.7, "PWP": 127.1}
+MED_REPAIR_MEAN_MIN = 660.0
 
 # The grid layer reads params.DEPOTS. Every site is attached as a (possibly 0-MW) load so one
 # Feeder object serves every placement; an unbuilt site simply demands 0 MW.
@@ -74,6 +105,7 @@ FLOOD500_EDGES = [(1, 7), (5, 7), (1, 5)]        # + SR-90 and Venice/Washington
 SIGNAL_FACTOR = {"art": 0.40, "fwy": 0.85}
 SIGNAL_BACKUP_SHARE = 0.5
 SIGNAL_BACKUP_MIN = 6 * 60
+SIGNAL_ART_RANGE = (0.2, 0.3, 0.4)   # results that depend on dark signals are reported over this range
 
 # ---------------------------------------------------------------------------
 # 5. Failure Mode Table rows added in the coupled model (rows 1, 2, 4, 5 stay in traffic v3)
@@ -85,17 +117,27 @@ MULTI_EDGE_ROWS = {   # rows 3 / 6: one edge closed + diversion on 2 adjacent ed
 MULTI_EDGE_DUR_H = (3.3, 0.8, 2.0, 5.6)  # [DOC] mean 3.3 h (Caltrans major incidents); sd and bounds [ASSUMPTION]
 DIVERSION_FACTOR = (0.35, 0.78)          # [DOC] Lindley one-lane-blocked range reused for diversion edges [ASSUMPTION]
 
-# Row 7: fleet-wide connectivity / remote-assist stall [DOC]
+# Row 7: fleet-wide connectivity / remote-assist stall [DOC]. On its own (scenarios.s_stall): every moving AV stops.
 STALL_TOW_SHARE = 0.03            # [DOC] 2-3% of the active fleet needs a manual retrieval
 STALL_SHORT_MIN = (2.0, 10.0)     # [DOC] >= 2 min by definition, most self-resolve; upper bound [ASSUMPTION]
 STALL_TOW_MIN = (60.0, 120.0)     # [DOC] manual retrievals ~1-2 h
 STALL_SUSPEND_H = (6.0, 20.0)     # [DOC] "~6 h to next day"; Dec 2025 SF pause ran Sat evening -> Sun afternoon
-STALL_DARK_NODES = 3              # [ASSUMPTION] trigger: >= 3 of 10 nodes with dark signals (Dec 2025 SF:
-                                  #   ~1/3 of San Francisco out; Waymo AVs crossed >7,000 dark signals [SRC: Waymo 2025], a count of crossings, not signals)
-STALL_P_GIVEN_DARK = 0.5          # [ASSUMPTION] one documented event; same for every company (GAP)
-STALL_SET = None                  # None = draw each company's stall with that P. A set of companies = exactly those stall;
-                                  #   experiments.py averages over every subset, which gives P = 0.5 exactly
-STALL_ON_DARK_SIGNALS = True      # switch for the sensitivity run (Waymo shipped a fix in Jan 2026)
+RETURN_H = 12.0                   # [ASSUMPTION] a towed or stranded AV is back at a depot, full, 12 h later
+
+# Row 7 caused by dark signals: a queue for the operator's remote-assistance (RA) agents. Replaces the 50% coin flip
+# (until Dec 26, 2026). At a dark signal an AV may ask an agent to confirm; it waits in its lane until one answers.
+RA_ON = True
+RA_AGENTS_PER_AV = 70 / 3000      # [SRC: Waymo 2026, letter to Sen. Markey] ~70 agents on duty, >3,000 vehicles
+RA_REQUEST_P = 1593 / 7000        # [SRC: Waymo CPUC filing 2026; Waymo 2025] stops >= 2 min / dark signals crossed in SF on
+                                  #   Dec 20, 2025. Rough: the stops include some with other causes, and crossings were ">7,000"
+RA_HANDLE_MIN = 2.7               # agent-minutes per request. CALIBRATED (calibrate_ra.py): a replay of Dec 20, 2025 then
+                                  #   suspends the service at 5:55 pm. It gives 0.8 long stops per AV; Waymo reported 1.9, all causes
+RA_LONG_STOP_MIN = 2.0            # [SRC: CPUC D.24-11-002] a "stoppage" is 120 s or more
+RA_RETRIEVE_SHARE = 0.04          # [DOC] <4% of the stops >= 2 min needed a manual retrieval (60-120 min, above)
+RA_SUSPEND_AFTER_MIN = 55         # [SRC: Waymo CPUC filing 2026] requests surged ~5 pm, service was suspended ~5:55 pm
+SIGNALS_PER_SQ_MI = 4689 / 469    # [SRC: LADOT 2016; Census 2020] signalized intersections / land area of the City of LA (sq mi)
+SIGNAL_SPACING_MI = SIGNALS_PER_SQ_MI ** -0.5                 # 0.32 mi on a square grid [ASSUMPTION]
+SURFACE_SHARE = {"art": 1.0, "fwy": 0.15}                     # part of a road that has signals; fwy as in SIGNAL_FACTOR
 
 # Row 7b: battery depletion -> stalled in lane until towed [DOC]
 TOW_7B_MIN = (30.0, 60.0)         # [DOC] AAA 30-60 min; 0.5-1 h lane occupancy
@@ -119,7 +161,10 @@ TESLA_SIZES = (5, 10, 15)                                   # 1/3, 2/3, 1x Waymo
 # ---------------------------------------------------------------------------
 # 7. Metrics
 # ---------------------------------------------------------------------------
-MAX_WAIT_MIN = 20.0   # v3: request cancelled after 20 min; the censored mean counts a cancellation as 20 min
+MAX_WAIT_MIN = 20.0   # v3: a request is cancelled if no AV has been assigned after 20 min.
+#   on_time_pct (headline): % of requests picked up within 20 min of asking.
+#   rider_wait: mean of min(wait, 20), with 20 for a request that is never picked up. Until Dec 26, 2026 a served rider's
+#   wait was not capped, so a day with more cancellations could show a SHORTER mean wait.
 
 # Baseline traffic for the "% change from baseline traffic" metric (traffic_metric.py).
 # Share of congestion delay by hour of day, 00-01 ... 23-24, in %. [DOC] Meeting slides 2, "Cost of congestion"

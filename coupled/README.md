@@ -13,9 +13,20 @@ Tags follow the rest of the repo: **[DOC]** Failure Mode Table / notes · **[DAT
 dataset · **[SRC]** an outside source listed under *Sources* · **[USER]** task spec · **[ASSUMPTION]** · **GAP**.
 Every number in the code carries one of these in `config.py` or `scenarios.py`.
 
-**Settings changed on Dec 26, 2026** to those of the Dec 18 deck; every result below was rerun or checked at them:
-2.0 mi/kWh (was 3.5), 35-min sessions in depot choice (was 20), Hollywood outside the PSPS zone (feeder bus 28, was 29)
-but dark on 3-road wildfire days, and the dark-signal stall at exactly 50% (averaged over with / without, not drawn).
+**Model changed on Dec 26, 2026.** What is different from the version before it (commit 6f6038a, the Dec 18 deck's settings):
+
+| # | Before | Now |
+|---|---|---|
+| 1 | When 3 or more nodes were dark, each operator stalled with a 50% chance | A queue for the operator's remote-assistance agents, calibrated to San Francisco, Dec 20, 2025 (section 1) |
+| 2 | Tie switches closed in the same minute as the fault | They close 1 h after it, and repair times are set so that each utility's published outage length comes out |
+| 3 | One feeder for all ten nodes, with SCE's outage rates | One feeder per utility (LADWP, SCE, PWP), each with its own rates |
+| 4 | Mean wait, where a cancelled ride counted 20 min but a served one could count more | % of riders picked up within 20 min; mean wait capped at 20 min |
+| 5 | Only the day of the event | Also four days in a row: service lost, and hours until it is back (section 5.3) |
+| 6 | One number for the delay from dark signals | A range, for an arterial capacity factor of 0.2-0.4 |
+| 7 | 25 days per hazard, 90 ordinary days | 100 and 200 |
+| 8 | Scale not stated | Stated in *Modeling limits* and in the parameter table |
+
+On ordinary, rain and one-road wildfire days the two versions give identical days (980 of 980 compared).
 
 ![Coupling](figures/fig1_architecture.png)
 
@@ -28,24 +39,32 @@ pip install -r ../requirements.txt
 cd ..                                            # repo root
 export PYTHONPATH=.
 python -m coupled.check_av_demand                # is AV demand a scaled-down ride-hail stream?
-python -m coupled.calibrate_row8                 # row 8 probability (already set in config.py)
-python -m coupled.experiments all                # 5,351 simulated days, ~70 min on 2 cores
-python -m coupled.traffic_metric run             # % change from baseline traffic, ~30 min on 2 cores
-python -m coupled.fleet_scale run               # vehicle-count runs, ~14 min on 2 cores; then: report
+python -m coupled.calibrate_row8                 # row 8 probability       (already set in config.py)
+python -m coupled.calibrate_outages              # line repair times       (already set)
+python -m coupled.calibrate_ra                   # agent time per request  (already set)
+python -m coupled.experiments all                # placement, fleets, sensitivity, ablation, mapping
+python -m coupled.resilience                     # four-day runs
 python -m coupled.report                         # tables -> results/, figures -> figures/
+python -m coupled.parameter_table template.docx  # Fig. 1 and Table 1 for the paper
 ```
+
+Everything together is about 45,000 simulated days: 2 h on 2 cores with PyPy for the traffic part
+(`export CAV_SIM_PYTHON=/path/to/pypy3`, networkx installed), several hours without. PyPy gives the same numbers.
 
 | File | What it is |
 |---|---|
-| `config.py` | Every assumption: depots, node <-> bus table, hazard zones, dark-signal factors, new failure-mode parameters, fleets |
+| `config.py` | Every assumption: depots, node <-> bus table, utilities, hazard zones, dark-signal factors, remote assistance, fleets |
 | `scenarios.py` | Hazard layer: Failure Mode Table rows -> the events of one simulated day, with annual rates |
-| `sim.py` | `CoupledSim`: traffic v3 + grid layer + several fleets + the new failure modes |
-| `experiments.py` | Placement, multi-fleet and showcase runs (common random numbers, 2 worker processes) |
-| `report.py` | Annual weighting, paired differences, figures, `results/summary.md` |
-| `traffic_metric.py` | Traffic metric: % change in congestion delay from baseline traffic (section 4), its runs, tables and fig 19 |
-| `signal_sensitivity.py` | Dark-signal delay for other arterial capacity factors (section 5.2) |
-| `fleet_scale.py` | 100 to 10,000 vehicles with 2-10% AVs (section 5.5), fig 20 |
-| `check_av_demand.py`, `calibrate_row8.py` | The AV demand check and the row-8 calibration |
+| `grid_link.py` | Solves the grid for a day: dark nodes and depot power by minute, one feeder per utility, switching delay |
+| `sim.py` | `CoupledSim`: traffic v3 + grid states + several fleets + remote assistance + the new failure modes |
+| `sim_worker.py` | Runs `sim.py` in a separate process (any Python or PyPy) |
+| `experiments.py` | Placement, two fleets, remote-assistance sensitivity, coupling ablation, bus-mapping sensitivity |
+| `resilience.py` | Four-day runs: service lost after an event, time to recover |
+| `report.py`, `traffic_metric.py` | Annual weighting, paired differences, traffic metric, figures, `results/summary.md` |
+| `calibrate_outages.py`, `calibrate_ra.py`, `calibrate_row8.py` | The three calibrations |
+| `model_diagram.py`, `parameter_table.py` | Fig. 1 and Table 1 of the paper, with values read from the code |
+| `fleet_scale.py`, `grid_coupling_studies.py`, `hazard_contributions.py`, `feeder_sensitivity.py` | Earlier studies, not moved to the new model (each says so at the top) |
+| `check_av_demand.py` | The AV demand check |
 | `results/` | One row per simulated day (`*_runs.csv`) and the summaries |
 | `figures/` | Everything below, at 180 dpi for slides |
 
@@ -56,26 +75,42 @@ python -m coupled.report                         # tables -> results/, figures -
 ### Depot <-> bus table
 
 Every road node gets a feeder bus. The bus powers that node's depot (if built) **and** its traffic signals.
-The IEEE 33-bus feeder has no geography, so the mapping is an **[ASSUMPTION]** chosen to put each node on the
+Each utility has its own copy of the IEEE 33-bus feeder, so a fault at one utility cannot darken another's nodes; one feeder
+per utility is an **[ASSUMPTION]**. The feeder has no geography, so the mapping is an **[ASSUMPTION]** chosen to put each node on the
 placeholder hazard zone that matches its real exposure:
 
-| Node | Bus | Feeder position | Hazard zone |
-|---|---|---|---|
-| 1 Santa Monica (existing) | 21 | upper lateral, strong | WUI / PSPS (SCE; Palisades edge) |
-| 2 Sawtelle (existing) | 3 | trunk | — |
-| 3 West Hollywood | 7 | main feeder, mid | — |
-| 4 LAX (existing) | 26 | lower lateral | — |
-| 5 Culver City (existing) | 22 | lateral 2 | 500-yr floodplain (Ballona Creek) |
-| 6 Downtown LA | 2 | trunk, next to the substation | — |
-| 7 Playa del Rey | 23 | lateral 2 | 100-yr floodplain (Ballona wetlands) |
-| 8 Mid-City | 10 | main feeder, weak | — |
-| 9 Hollywood | 28 | lower lateral, just upstream of the WUI zone | dark on 3-road wildfire days only (LADWP) |
-| 10 Pasadena | 32 | end of lower lateral, weakest | WUI / PSPS (PWP; San Gabriel foothills) |
+| Node | Utility | Bus | Feeder position | Hazard zone |
+|---|---|---|---|---|
+| 1 Santa Monica (existing) | SCE | 21 | upper lateral, strong | WUI / PSPS (SCE; Palisades edge) |
+| 2 Sawtelle (existing) | LADWP | 3 | trunk | — |
+| 3 West Hollywood | SCE | 7 | main feeder, mid | — |
+| 4 LAX (existing) | LADWP | 26 | lower lateral | — |
+| 5 Culver City (existing) | SCE | 22 | lateral 2 | 500-yr floodplain (Ballona Creek) |
+| 6 Downtown LA | LADWP | 2 | trunk, next to the substation | — |
+| 7 Playa del Rey | LADWP | 23 | lateral 2 | 100-yr floodplain (Ballona wetlands) |
+| 8 Mid-City | LADWP | 10 | main feeder, weak | — |
+| 9 Hollywood | LADWP | 28 | lower lateral, just upstream of the WUI zone | dark on 3-road wildfire days only (LADWP) |
+| 10 Pasadena | PWP | 32 | end of lower lateral, weakest | WUI / PSPS (PWP; San Gabriel foothills) |
 
 A PSPS darkens 2 nodes, Santa Monica and Pasadena; row 12 defines it as >= 3. Hollywood is served by LADWP, which runs no
 proactive PSPS, but LADWP did cut power in the January 2025 fire areas, so Hollywood goes dark on 3-road wildfire days.
 
 ![Network](figures/fig2_network.png)
+
+### Outages: rates, repair and switching
+
+| Utility | Interruptions per customer-year | Minutes per interruption | Mean line repair time (calibrated) |
+|---|---|---|---|
+| LADWP [SRC: LADWP 2026, year 2024] | 0.66 | 168 | 242 min |
+| SCE [DOC row 9, 2016-2025] | 0.90 | 107 | 145 min |
+| PWP [SRC: EIA-861, 2022-2025] | 0.38 | 96 | 127 min |
+
+- A fault darkens everything downstream at once. **One hour later** [SRC: Allan et al. 1991] up to two tie switches close and
+  re-feed what they can. Planned work and PSPS are switched in advance, so they have no such hour.
+- Utilities count every interruption longer than 5 minutes, so fault rates are matched to the published frequency *before*
+  switching. Repair times are then set so that the average interruption, including customers switched back after an hour, has
+  the published length (`calibrate_outages.py`; check in `results/outage_calibration.csv`).
+- Storms (major event days) hit all three feeders on the same day, at SCE's rate and duration [ASSUMPTION for LADWP and PWP].
 
 ### Grid -> depots: partial capacity
 
@@ -93,7 +128,7 @@ curtailment, and returns each built depot's **deliverable MW** (each depot asks 
 
 ### Grid -> traffic: dark signals become congestion automatically
 
-When a node's bus is dark **after switching**, its traffic signals are dark. A dark signal is legally an all-way
+When a node's bus is dark, its traffic signals are dark (from the first minute, until switching or repair). A dark signal is legally an all-way
 stop [SRC: Toronto, ODOT and Jefferson County guidance]. Every edge touching that node gets a capacity factor:
 
 | Edge class | Factor | Basis |
@@ -105,14 +140,27 @@ stop [SRC: Toronto, ODOT and Jefferson County guidance]. Every edge touching tha
 The factor multiplies the edge's BPR capacity, so the extra delay comes out of the existing congestion model with
 no separate rule. Switching it off (`signals=False`) gives the uncoupled comparison in fig 5.
 
-### Grid -> fleet: row 7 triggered by dark signals
+### Grid -> fleet: dark signals and the remote-assistance queue
 
-In the 20 Dec 2025 San Francisco outage, Waymo's vehicles stopped at dark intersections and Waymo suspended service
-until the next afternoon [SRC: AP, Wards Auto; DOC row 7]. Here, when **>= 3 of the 10 nodes** have dark signals,
-each company stalls with probability 0.5 [ASSUMPTION: one documented event]. A stall: ~3% of moving AVs need a 1-2 h
-manual retrieval and block a lane; the rest stop 2-10 min; dispatch is suspended for 6-20 h [DOC]. Waymo announced
-a fleet update in January 2026 for region-wide outages [SRC: Wards Auto], so every result is also reported with
-this trigger switched off.
+In the 20 Dec 2025 San Francisco outage, Waymo's AVs treated dark signals as four-way stops but sometimes asked a remote
+agent to confirm. Requests piled up from about 5 pm, AVs stopped in their lanes while waiting, and the service was suspended
+at about 5:55 pm until the next day [SRC: Waymo CPUC filing 2026]. The model does the same thing:
+
+1. **Requests.** An AV entering a road next to a dark node crosses (arterial miles / 0.32 mi) dark signals [SRC: LADOT 2016,
+   signals per square mile]; half of them still work for the first 6 h. It asks for help at 0.23 of them [SRC: 1,593 stops
+   of 2 min or more per 7,000 signals crossed; rough].
+2. **Agents.** 70 per 3,000 AVs [SRC: Waymo letter 2026], so 0.35 for the 15 model AVs. Every minute,
+   `backlog = max(0, backlog + requests in the last hour x 2.7 min / 60 - agents)`; the wait is backlog / agents.
+3. **Stops.** The AV waits in its lane, which keeps 0.35-0.78 of its capacity [DOC Lindley]. After 4% of the waits of 2 min
+   or more it has to be fetched by hand (60-120 min) [DOC] and is back 12 h later [ASSUMPTION].
+4. **Suspension.** When waits have been 2 min or more for 55 min in a row (5 pm to 5:55 pm), the operator stops taking
+   requests for 6-20 h [DOC].
+
+**Calibration** (`calibrate_ra.py`, `results/ra_calibration.csv`): the 2.7 minutes of agent time per request are the one free
+number. They make a replay of that day (3 of 10 nodes dark from noon to 11 pm) suspend the service at 5:55 pm in the median.
+The check is the number of long stops per AV: the model gives **0.8, Waymo reported 1.9**. No value reaches 1.9, because a
+longer queue also ends the service sooner; Waymo's count also includes stops with other causes. So the model probably
+understates how often AVs block lanes. It rests on one event, and Waymo has changed its software since.
 
 ---
 
@@ -127,7 +175,7 @@ One simulated day is `CoupledSim(...).run()`, which calls `step()` 1,440 times (
 
 1. Roll the flow window: each road direction's entry log keeps only the last 60 minutes.
 2. `update_hazards()`: grid state first, then v3's hazard rows (`super().update_hazards()`, which also expires old
-   events), then rows 3 / 6.
+   events), then rows 3 / 6. Then `update_agents()`: the remote-assistance queue.
 3. Move vehicles: `advance()` for cars on a road, `take_next_edge()` for cars that had no route, `step_charging()`,
    and `send_to_charger()` for idle AVs below 50 mi.
 4. New human trips and AV requests for this minute.
@@ -148,7 +196,7 @@ times, skipping closed roads. Vehicles re-plan at every node, so rerouting aroun
 
 `cap_factor(u, v)` = 0 if closed; otherwise the **product** of all active cuts on that road direction, x 0.92 on a
 rain day, x the dark-signal factor. Independent cuts compound: an incident (x0.5) during earthquake inspections (x0.7)
-leaves 0.35 of capacity.
+leaves 0.35 of capacity. Stopped AVs are the exception: they are bottlenecks in series, so only the worst one counts.
 
 **Cars already on a road when its capacity changes.** A car's time on a road is set when it enters, from BPR at the
 flow it entered with. If the road's capacity factor changes while the car is on it (incident, dark signals, cut
@@ -172,14 +220,14 @@ traffic is.
 | 1c Recurring congestion | `travel_time()` (v3) | Not an event: BPR + hourly demand | — |
 | 7b Battery depletion | `advance()`, `_strand_on_edge()` (stream `r_7b`) | Each minute, an AV's energy used so far on the road = miles x share of the traversal done. If that reaches its remaining range, it stops **on that road**, any rider is logged unserved, and the road direction is cut to 0.35-0.78 for 30-60 min | Table: stuck in lane until towed; AAA 30-60 min [DOC]. Rare, because dispatch refuses trips the AV can't finish with a 10-mi reserve |
 | 8 AV obstructs clearance | `_log_event()` (stream `r_amp`) | When a row 1, 2 or 3 incident starts on a road with an AV driving on it: with p = 0.000184, +5 / +15 / +30 min. A row-3 extension also extends its two diversion roads | Table: multiplier on clearance when an AV is present [DOC]. `calibrate_row8.py`: 37.9 incidents/day start with an AV present, so p = 0.17 x 15 / (365 x 37.9) gives 0.17 obstructions per AV-year [DOC SFFD] |
-| 7 Fleet-wide stall | `start_stall()` (stream `r_stall`); trigger in `update_hazards()` (stream `r_cond`); scenario `s_stall()` | Company dispatch paused 6-20 h (`self.paused`); ~3% of its moving AVs stall 60-120 min, cut their lane to 0.35-0.78, then leave service (rider unserved); the rest stop 2-10 min. Triggered by schedule (0.083/yr) **or** when >= 3 of 10 nodes have dark signals, p = 0.5 per company, once per outage (`experiments.py` averages over every set of stalled companies instead of drawing) | Shares and durations [DOC]; 10-min and 20-h upper bounds and the dark-signal trigger [ASSUMPTION, one event: Dec 2025 SF] |
+| 7 Fleet-wide stall | `start_stall()` (stream `r_stall`), scenario `s_stall()`; from dark signals: `cross_dark_signals()`, `update_agents()` (stream `r_ra`) | On its own (0.083/yr): dispatch paused 6-20 h; ~3% of the moving AVs stall 60-120 min, cut their lane to 0.35-0.78, then leave service; the rest stop 2-10 min. From dark signals: the queue in section 1 | Shares and durations [DOC]; 10-min and 20-h upper bounds [ASSUMPTION]; queue: section 1 |
 
 Every configuration-dependent draw (rows 7, 7b, 8) has its own random stream so it never shifts the shared draws.
 
 ### 2.3 Grid rows: depot power and dark areas
 
-**Each minute.** `GridLink.state(minute)` collects the outages active at that minute and calls `Feeder.solve()`
-(`grid_layer`), cached by outage set:
+**Before the day starts**, `solve_grid()` (`grid_link.py`) splits it at every moment an outage starts, ends or can be switched,
+and calls `Feeder.solve()` (`grid_layer`) once per utility and interval:
 
 1. Topology: search outward from the substation (`energized()`) for buses cut off.
 2. Restoration: try closing up to 2 of the 5 tie switches; keep layouts that stay radial (`_is_radial()`) and carry the
@@ -194,14 +242,14 @@ Every configuration-dependent draw (rows 7, 7b, 8) has its own random stream so 
 - **Partial MW**: `depot_rate()` gives each plugged-in AV 3.6 mi/min x min(1, available MW / (number charging x 0.108 MW)).
 - `nearest_charger()` scores each depot the company may use: drive time + expected queue (vehicles ahead x 35 min / 2
   ports) + extra charging time from partial power, 35 x (1 / power share - 1).
-- A road node's signals are dark if its bus is dark **after** switching.
+- A road node's signals are dark whenever its bus is dark, so also in the hour before switching.
 
 | Row | Scenario function | Rule | Rate (/yr) |
 |---|---|---|---|
-| 9 Unplanned outage | `s_unplanned()` | One of 32 lines, uniform start, Exp(mean 107.3 min) [DOC] | 3.98: `calibrate_line_rate()` solves SAIFI = sum(line rate x share of load downstream) -> 0.124 per line |
-| 11 Planned outage | `s_planned()` | One line, starts 08:00-10:00 [ASSUMPTION], Exp(mean 300.2 min) [DOC] | 1.37 (planned SAIFI 0.311) |
-| 10 Major event day | `s_med()` | Each line fails with p = 0.10 [ASSUMPTION], each with its own lognormal duration, mean 516.9 min [DOC], sigma 1 [ASSUMPTION] | 0.37 = 0.1834 per customer [DOC] / 0.49 mean share interrupted (2,000 draws in `build_scenarios()`) |
-| 12 PSPS | `s_psps()` -> `psps()` | Whole WUI zone (lines and buses) off, so switching can't re-feed it: Santa Monica, Pasadena dark; start 04:00-12:00, 24-48 h [DOC] | 0.5 = 5 LA County events [DOC] x q = 0.10 [ASSUMPTION; GAP] |
+| 9 Unplanned outage | `s_unplanned()` | One of 32 lines of one utility's feeder (chosen by its fault rate), uniform start, exponential repair | 8.56 on the three feeders: SAIFI = sum(line rate x share of load downstream) |
+| 11 Planned outage | `s_planned()` | One line, starts 08:00-10:00 [ASSUMPTION], Exp(mean 300.2 min) [DOC], switched beforehand | 6.75 on the three feeders (0.311 per customer *after* switching) |
+| 10 Major event day | `s_med()` | On every feeder, each line fails with p = 0.10 [ASSUMPTION], each with its own lognormal repair, mean 660 min (calibrated to 516.9 min per interruption [DOC]), sigma 1 [ASSUMPTION] | 0.37 = 0.1834 per customer [DOC] / 0.49 mean share interrupted (2,000 draws in `build_scenarios()`) |
+| 12 PSPS | `s_psps()` -> `psps()` | Whole WUI zone (lines and buses) of SCE and PWP off, so switching can't re-feed it: Santa Monica, Pasadena dark; start 04:00-12:00, 24-48 h [DOC] | 0.5 = 5 LA County events [DOC] x q = 0.10 [ASSUMPTION; GAP] |
 
 ### 2.4 Dark signals (grid -> congestion)
 
@@ -285,9 +333,13 @@ Raw congestion outputs (`metrics()`), kept for checks and the ablation:
 - Requests wait in `pending`. Each minute `dispatch()` gives each request the nearest idle AV (congested drive time)
   that belongs to the same company, is not paused by a stall, and has range for pickup + trip + reaching its nearest
   usable depot + 10 mi reserve (50 mi in hand if no depot works). No assignment within 20 min = cancelled.
-- **Served wait** = pickup minute - request minute (`_log_request()`).
-- **Rider wait** (headline) = (sum of served waits + 20 x cancelled requests) / all requests, so a layout can't look
-  better by cancelling riders. Unserved % and served-only wait are also reported, per company and for all riders.
+- **On time** (headline) = requests picked up within 20 minutes / all requests. Requests of the last 20 minutes are left out.
+- **Rider wait** = mean of min(wait, 20), with 20 for a request that is never picked up. Until Dec 26, 2026 a served wait was not
+  capped, so an earthquake day with *more* cancellations showed a *shorter* wait. The old number is kept as `wait_uncapped`.
+
+**Resilience** (`resilience.py`), after Bruneau et al. (2003): four weekdays with the event on the first, next to the same four
+without it. Q = on-time pickups with / without the event, by hour since it started. Service lost = sum over 72 h of (1 - Q), in
+hours of full service. Recovery = hours until the 3-hour average of Q is back at 90% for good.
 
 **From days to annual numbers** (`report.py`):
 
@@ -296,37 +348,39 @@ Raw congestion outputs (`metrics()`), kept for checks and the ablation:
 - **Common random numbers:** a seed fixes demand and every hazard draw for every configuration, so differences
   between layouts are paired by seed (`paired()`); standard errors combine the ordinary and scenario differences
   with the same weights.
-- **Runs:** placement, 7 layouts x (90 ordinary days + 25 days per scenario x 11 scenarios), plus the row-7-off and
-  signals-off variants, 3,830 days; fleets, 39 configurations x (15 ordinary + 6 days x 4 scenarios), 1,521 days.
+- **Runs:** placement 7 layouts x (200 ordinary days + 100 days x 11 scenarios) + 3,200 days of variants = 12,300;
+  ablation 3,300; two fleets 39 configurations x (40 + 20 x 4) = 4,680; remote assistance 2,400; resilience 2,100 runs of
+  four days; bus mapping 5,040.
 
 ---
 
 ## 5. Results
 
-### 5.1 Which 5th depot? **Downtown LA and Hollywood are tied**
+Tables: `results/summary.md`. "On time" = picked up within 20 minutes of asking. ± and brackets are 95% intervals.
+
+### 5.1 Which 5th depot? **Downtown LA and Hollywood, tied**
 
 ![Ranking](figures/fig4_placement_ranking.png)
 
-Annual-weighted rider wait with the existing four depots: **7.76 min**.
+Over a year, 88.9% of riders are on time with the existing four depots.
 
-| Add a depot at | Change in rider wait (min) | 95% CI | Notes |
+| Add a depot at | Riders on time (points) | Mean wait (min) | Drivers' delay (% of baseline) |
 |---|---|---|---|
-| **Downtown LA (6)** | **-0.52** (-6.6%) | ±0.21 | Tied with Hollywood in every scenario |
-| **Hollywood (9)** | **-0.50** (-6.4%) | ±0.18 | |
-| Mid-City (8) | -0.34 | ±0.20 | Weak grid position (bus 10) |
-| Pasadena (10) | -0.27 | ±0.23 | Far end of the network and of the feeder |
-| West Hollywood (3) | -0.18 | ±0.16 | |
-| Playa del Rey (7) | -0.00 | ±0.10 | Next to two existing depots; adds nothing measurable |
+| **Hollywood (9)** | **+1.36** ± 0.33 | -0.26 ± 0.08 | -0.62 |
+| **Downtown LA (6)** | **+1.28** ± 0.34 | -0.30 ± 0.08 | -0.69 |
+| Pasadena (10) | +0.63 ± 0.38 | -0.04 ± 0.10 | -0.61 |
+| Mid-City (8) | +0.50 ± 0.34 | -0.12 ± 0.08 | -0.61 |
+| West Hollywood (3) | +0.25 ± 0.33 | -0.06 ± 0.08 | -0.18 |
+| Playa del Rey (7) | -0.03 ± 0.20 | -0.02 ± 0.04 | -0.03 |
 
-- **Downtown vs Hollywood** (paired): -0.02 ± 0.16 min a year, and never more than 0.12 min apart (± 0.29) on any grid,
-  wildfire or earthquake day. With Hollywood out of the PSPS zone, no hazard separates them in rider wait.
-- **The grid side does separate them (fig 10).** Under every single-line outage, a 2-port Downtown depot keeps full power
-  in 91% of cases, Hollywood in 69%, Pasadena in 47%. At 4 ports (0.43 MW) with nothing failed, Downtown gets 98% of its
-  power, Hollywood 67%, Mid-City 54%, Pasadena 53%. At today's 2 ports this does not reach the riders, because chargers
-  are busy only ~7% of the day; it matters if depots grow. It also rests on the placeholder bus mapping.
-- **Why the east side (interpretation, not measured directly).** All four existing depots are on the Westside, so
-  AVs that end trips in Hollywood, Downtown or Pasadena drive back west to charge. A depot east of Culver City
-  shortens those trips; traffic also drops slightly (below), consistent with less empty AV driving.
+- **Downtown minus Hollywood**, paired by day: -0.08 ± 0.26 points on time, -0.04 ± 0.07 min of wait.
+- **The gain comes from ordinary days, not from hazards.** It is +1.3 to +1.4 points on an ordinary day. On storm, PSPS, wildfire
+  and earthquake days a 5th depot changes little, because the service is suspended or the roads are closed (5.3, 5.4).
+- **Grid strength still favors Downtown (fig 10).** After switching, a 2-charger depot keeps full power under 91% of single-line
+  outages Downtown, 72% in Hollywood and 66% in Pasadena. This does not reach riders today, because chargers are busy
+  only ~7% of the day; it would matter for bigger depots. It rests on the placeholder bus table.
+- **Why the east side (interpretation).** The four existing depots are on the Westside, so AVs that end trips in Hollywood,
+  Downtown or Pasadena drive back west to charge.
 
 ![Heatmap](figures/fig3_placement_heatmap.png)
 
@@ -336,80 +390,82 @@ Annual-weighted rider wait with the existing four depots: **7.76 min**.
 
 ![Traffic](figures/fig19_traffic_pct_change.png)
 
-- Hazard days, existing 4 depots: earthquake +511%, wildfire 3 roads +204%, wildfire 1 road +55%, rain +55%, 500-yr
-  flood +32% (20% of trips can't finish), major event day +29%, PSPS +3%, line fault within noise.
-- A 5th depot cuts yearly traffic by 0.6-0.8% at Hollywood, Downtown, Pasadena or Mid-City. Their intervals overlap,
-  so traffic does not separate them. West Hollywood -0.3%; Playa del Rey none.
-- That 0.6-0.8% comes with AVs at ~5.7% of vehicle miles. A 900-AV fleet is closer to 0.3-0.8% of the region's miles,
-  so expect a much smaller effect at today's fleet size.
+- Hazard days, existing 4 depots: earthquake +678% [575, 778], wildfire 3 roads +168% (11% of trips can't finish), wildfire 1 road
+  +62%, rain +58%, major event day +31% [22, 41], 500-yr flood +27% (20% can't finish), PSPS +3%.
+- A 5th depot cuts yearly traffic by 0.6-0.7% at Downtown, Hollywood, Mid-City or Pasadena; the four intervals overlap. That is with
+  AVs at ~5.7% of vehicle miles, so expect much less at today's fleet sizes.
 
-### 5.2 Grid outages cause congestion
-
-Human-driver delay per trip (min), existing 4 depots, same 25 days with and without the dark-signal coupling (row-7 off):
-
-| Scenario | Signals ignored | Dark signals | Change |
-|---|---|---|---|
-| Major event day (10) | 4.83 | 6.36 | +32% |
-| Earthquake (18) | 22.06 | 30.11 | +36% |
-| Wildfire 3 roads + PSPS (14) | 12.21 | 14.37 | +18% |
-| PSPS (12) | 4.86 | 4.99 | +3% (2 nodes dark) |
-| Line fault (9), planned (11), flood 100-yr (15) | 4.85-5.12 | 4.90-5.21 | +1-2% (switching restores power) |
-
-The 500-yr flood cuts Playa del Rey off completely: about 20% of trips never finish, and the ones that drop out differ
-between the two runs, so its bar in fig 5 (+92%) should not be quoted.
-
-These percentages depend on the assumed 0.40 arterial factor (`signal_sensitivity.py`; change on the trips that finish both
-with and without dark signals, 95% CI):
-
-| Arterial capacity left at a dark signal | Major event day | PSPS | Earthquake |
-|---|---|---|---|
-| 0.2 (all-way-stop literature, low) | +50% (16-89) | +5% (4-5) | +45% (31-61) |
-| 0.3 (literature, high) | +40% (13-73) | +3% (3-4) | +41% (28-56) |
-| **0.4 (model)** | +32% (12-57) | +3% (2-3) | +36% (24-50) |
-| 0.6 | +17% (6-30) | +2% (2-3) | +26% (17-36) |
+### 5.2 Dark signals slow drivers: report a range
 
 ![Dark signals](figures/fig5_dark_signals.png)
 
-![MED day](figures/fig6_timeseries_med.png)
+Delay added by dark signals, against the same day with working signals. The factor is the share of an arterial's capacity that is
+left; all-way-stop capacity in the literature gives 0.2-0.3, and the model's 0.4 is the cautious end.
 
-### 5.3 Row 7 matters more than depot location on major event days
-
-On a major event day riders wait 9.09 min without the dark-signal stall and 10.06 with it at 50%: +0.97 min, against at
-most 0.53 min saved by any 5th depot. On earthquake days the stall *lowers* the average wait (17.15 -> 15.58) only because a
-cancelled request counts as 20 min while a served rider can wait longer; unserved requests are the number to read there.
-On PSPS days the stall no longer triggers (2 nodes dark).
-
-### 5.4 A second fleet: shared depots beat exclusive ones
-
-![Fleets](figures/fig7_fleets_universal_vs_exclusive.png)
-
-Waymo 15 AVs; Tesla 5, 10 or 15 AVs with proportional demand. Annual-weighted rider wait, all riders (min):
-
-| Tesla fleet | Tesla shares Waymo's 4 | Best exclusive (Tesla-only new depot) | Best universal (all depots shared) |
+| Day | 0.4 (model) | 0.3 | 0.2 |
 |---|---|---|---|
-| 5 AVs | 9.96 | 9.86 (Downtown) | **9.39** (Downtown; Hollywood 9.47) |
-| 10 AVs | 9.35 | 9.51 (Hollywood) | **8.93** (Downtown; Hollywood 9.05) |
-| 15 AVs | 7.94 | 8.19 (Downtown) | **7.34** (Downtown; Hollywood 7.38) |
+| Earthquake | +45% (38-51) | +50% | +55% (48-64) |
+| Major event day | +31% (21-41) | +40% | +50% (33-69) |
+| Wildfire 3 roads + PSPS | +13% (12-16) | +18% | +23% (20-26) |
+| PSPS | +3% (3-4) | +5% | +7% (6-7) |
+| Line fault, planned outage, 100-yr flood | +2 to +3% | +2 to +3% | +2 to +4% |
 
-- **Universal beats exclusive** at the same site in all 18 site x fleet-size cases (by 0.11-1.58 min; the 95% CI excludes 0 in
-  15 of them), and by 0.47-0.97 min at Downtown and Hollywood.
-- **One exclusive depot is no better than none**: the best is 0.10 ± 0.32 min better than sharing Waymo's four, the rest
-  are the same or worse.
-- **Waymo's own riders gain clearly only in some cases.** Shared vs exclusive at Downtown / Hollywood: -0.53 / -0.49 min with 5
-  Tesla AVs and -0.75 / -0.88 with 15 (CIs exclude 0), but -0.44 / +0.05 with 10 (CIs include 0).
-- **Charging queues** with 15 Tesla AVs: 91 min/day at Waymo's four, 29-30 with a universal 5th depot at Downtown or
-  Hollywood, 156-195 with an exclusive one there.
-- **Small fleets wait regardless.** A 5-AV Tesla fleet gives its riders 15-17 min waits under every depot policy.
+The 500-yr flood is left out: it cuts Playa del Rey off, and which trips then finish differs between the cases.
 
-![Tesla site](figures/fig8_tesla_site.png)
+### 5.3 What hurts riders is the AVs stopping, not the depots losing power
 
-Full tables: `results/summary.md`, `results/placement_annual.csv`, `results/placement_by_scenario.csv`,
-`results/fleets_summary.csv`.
+All eight on/off combinations of the grid's three routes, existing 4 depots (Shapley shares, `results/ablation_shapley.csv`):
 
-### 5.5 How many vehicles, and how many of them AVs?
+| Day | Riders on time without the grid outage | with it | through depot power | through slower roads | through AVs stopping and the service being suspended |
+|---|---|---|---|---|---|
+| Major event day | 89.8% | 68.1% | 0.0 | -1.6 | **-20.1** |
+| PSPS | 89.8% | 82.0% | -0.1 | +0.4 | **-8.1** |
+| Wildfire 3 roads + PSPS | 70.6% | 48.3% | -0.1 | +0.9 | **-23.2** |
+| Earthquake | 62.1% | 45.7% | -2.5 | -2.8 | **-11.0** |
+
+Drivers' delay is the other way round: nearly all of it comes through slower roads.
+
+**This rests on one calibrated number.** Riders on time (%) if agents need more or less time per request:
+
+| Day | AVs never ask | half | **model (2.7 min)** | double |
+|---|---|---|---|---|
+| Major event day | 85.6 | 74.5 | **66.4** | 57.1 |
+| PSPS | 89.5 | 89.5 | **82.4** | 54.1 |
+| Wildfire 3 roads + PSPS | 67.7 | 65.0 | **50.0** | 27.7 |
+| Earthquake | 57.0 | 49.7 | **48.8** | 47.9 |
+
+(50 days each, so the model column differs slightly from the 100-day table above.) Say in any write-up that the result is
+conditional on AVs behaving as they did in December 2025; if the software fix works, the first column applies.
+
+### 5.4 Resilience: service lost and time to recover
+
+@@RES@@
+
+### 5.5 A second operator: sharing depots beats separating them
+
+![Fleets](figures/fig7_fleets_shared_vs_exclusive.png)
+
+Operator 1 has 15 AVs; operator 2 has 5, 10 or 15 with proportional demand. *Shared*: both use every depot. *Exclusive*: operator 2
+uses only the new depot, operator 1 only the existing four.
+
+- **Sharing is better for riders as a whole in all 18 cases** (6 sites x 3 fleet sizes): +0.3 to +4.3 points on time; the interval
+  excludes 0 in 16. At Downtown and Hollywood: +0.8 to +2.3 points.
+- **Most of the gain goes to operator 2's riders**: +0.5 to +7.7 points, clear in 15 of 18. **Operator 1's riders** gain clearly in
+  4 of 18 (Hollywood with 5 or 15 AVs; Downtown and Pasadena with 15), lose clearly in 1 (Playa del Rey with 10), and the other 13
+  are not distinguishable from 0.
+- **An exclusive new depot is no better than no new depot.** For riders as a whole it is within noise of simply sharing the four
+  existing depots or worse, in all 18 cases.
+- A 5-AV fleet serves its riders poorly under any depot policy (62-68% on time).
+
+### 5.6 Does the bus table matter?
+
+@@MAP@@
+
+### 5.7 How many vehicles, and how many of them AVs?
 
 100 (run twice, different days), 1,000 and 10,000 vehicles in total, each with 2-10% AVs. Ordinary weekdays, existing 4
-depots, 20 days each (10 for 10,000 vehicles). `results/fleet_scale_summary.csv` has every column, `fleet_scale_runs.csv`
+depots, 20 days each (10 for 10,000 vehicles). Run on the version before Dec 26's model changes, which leave ordinary days unchanged; waits here
+are not capped at 20 min. `results/fleet_scale_summary.csv` has every column, `fleet_scale_runs.csv`
 every day.
 
 ![Vehicle count](figures/fig20_vehicle_count.png)
@@ -435,25 +491,19 @@ every day.
 
 ## Modeling limits
 
-- **One feeder for the whole corridor.** Real depots 20 miles apart sit on different feeders and substations. The
-  33-bus feeder is a placeholder; the node <-> bus table encodes relative grid strength and hazard zone only.
-- **Instant switching.** Tie switching restores customers in the same minute; real manual switching takes tens of
-  minutes. The line failure rate is calibrated to SCE's SAIFI of 0.904 *before* switching; after instant switching the
-  feeder's customers see only 0.55, and just 10 of the 32 single-line faults darken any road node.
-- **SCE indices for every node.** By our reading of the service areas, most nodes are LADWP (2024: SAIFI 0.66, CAIDI 168 min,
-  vs SCE 0.88 and 112, major event days excluded [SRC: LADWP 2026]), so the model has too many outages and too short ones there.
-- **Model scale.** 15 Waymo AVs, 2 ports per depot, uniform origins/destinations (section 5.5 tries 100-10,000 vehicles). The fleet was sized for no unserved
-  requests on an ordinary day, so charging capacity rarely binds; that is why ordinary-day differences are small
-  and grid-driven differences show up mainly in hazards.
-- **Exclusive = one Tesla depot.** A real entrant would build several; the exclusive case is the "one new depot"
+- **One feeder per utility.** Real depots 20 miles apart sit on different feeders and substations even within LADWP. Faults
+  therefore hit LADWP's six nodes together more than they really would. The feeder is a test case, not an LA circuit.
+- **Remote assistance is calibrated to one event** (San Francisco, Dec 20, 2025), and it decides how much service is lost on outage
+  days (5.3). The model gives 0.8 long stops per AV where Waymo reported 1.9. Its agents-per-AV figure is worldwide.
+- **Scale.** 15 AVs, 4,000 driver trips a day and 2 chargers per depot stand for a region with millions of trips: one model vehicle
+  is about 300-900 real ones. Chargers are busy only ~7% of the day, so **the model cannot show a shortage of charging**, and depot
+  outages look harmless for that reason too. Use it to compare layouts, not to size depots or forecast waits.
+- **Exclusive = one new depot.** A real entrant would build several; the exclusive case is the "one new depot"
   constraint from the task.
-- **Placeholders that drive results:** PSPS q = 0.10, the dark-signal factors, P(stall | dark signals) = 0.5,
-  WUI/flood edge tags, the node <-> bus table. Change them in `config.py` / `scenarios.py`.
-- **Multi-day events.** Earthquake and wildfire closures last weeks; only the first day is simulated, and the
-  rest enters only through the `days` weight.
-- **Cancellation counted at 20 min.** A served rider can wait longer than 20 min if the pickup drive is slow, so in
-  heavily damaged scenarios (earthquake) a cancellation can score better than a very late pickup. Unserved % is
-  reported alongside for that reason.
+- **Placeholders that drive results:** remote-assistance time, PSPS q = 0.10, the dark-signal factors, WUI/flood edge tags, the
+  node <-> bus table. Change them in `config.py` / `scenarios.py`.
+- **Multi-day events.** The yearly averages use the first day of an event and weight it by its days of impact. Section 5.4 follows
+  events for three days, with closed roads staying closed.
 - **Midnight cutoff.** Trips unfinished at midnight and requests still open are left out of the averages. The 500-yr
   flood cuts Playa del Rey off, so only ~80% of trips finish and its per-trip delay is understated.
 - **Cars already on a road** react to capacity changes (2.1) but not to flow changes after they entered.
@@ -498,3 +548,19 @@ Added Dec 26, 2026 (deck settings):
   deck's source slide, not re-read here.
 - LADWP reliability, 2024: LADWP (2026, June). *2025-26 Power Infrastructure Plan*. ladwp.com/sites/default/files/2026-06/
   2025-26%20Power%20Infrastructure%20Plan.pdf
+
+Added Dec 26, 2026 (model changes 1-8):
+
+- Remote-assistance queue: Waymo (2026, January 30), response to the CPUC on the Dec 20, 2025 outage (829 AVs, 1,593 stops of 2 min or
+  more, >96% resolved without retrieval; requests surged ~5 pm, service suspended ~5:55 pm),
+  docs.cpuc.ca.gov/PublishedDocs/Efile/G000/M597/K305/597305739.PDF. Waymo (2026, February 17), letter to Sen. Markey (~70 agents on
+  duty, >3,000 vehicles), storage.googleapis.com/waymo-prod-cdn/uploads/680a27f89a3aae48977db655a5f45005-Sen._Markey_RA_Letter_Waymo__Response.pdf.
+- Signals per square mile: LADOT (2016), *Signal Synchronization Fact Sheet* (4,689 signalized intersections),
+  ladot.lacity.gov/sites/default/files/documents/ladot-atsac-signals-_-fact-sheet-2-14-2016.pdf; City of LA land area, 2020 Census.
+- 1 h switching time: Allan, R. N., R. Billinton, I. Sjarief, L. Goel, and K. S. So (1991). A reliability test system for educational
+  purposes - basic distribution system data and results. *IEEE Transactions on Power Systems* 6(2), 813-820. The paper itself was not
+  opened; the value was read in papers that use its data (ieeexplore.ieee.org/document/9028779, "one hour").
+- PWP reliability, 2022-2025: EIA Form 861, read through hazardnow.com/electric-utilities/provider/14534 (a third-party copy).
+- Resilience measure: Bruneau, M., et al. (2003). A framework to quantitatively assess and enhance the seismic resilience of
+  communities. *Earthquake Spectra* 19(4), 733-752.
+- `data/Failure_Mode_Table.xlsx`, row 7, still says the outage "darken[ed] >7,000 signals". Waymo's figure is signals *crossed by its AVs*.

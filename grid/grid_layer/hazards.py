@@ -24,6 +24,8 @@ class HazardEvent:
     lines: list = field(default_factory=list)
     buses: list = field(default_factory=list)
     substation: bool = False
+    utilities: tuple = ()           # feeders hit (coupled model: one feeder per utility); () = all of them
+    prepared: bool = False          # True = switched in advance (planned work, PSPS), so restoration has no delay
 
     def to_outages(self):
         end = self.start_h + self.duration_h

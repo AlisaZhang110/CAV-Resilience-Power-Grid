@@ -1,0 +1,67 @@
+group,parameter,value,source
+Area and demand,Study area,337 mi²; 10 nodes; 9 freeway and 8 arterial links,This study
+Area and demand,Road length,Straight-line distance × 1.3,Assumed
+Area and demand,Time step; run,1 min; one weekday (four for resilience),This study
+Area and demand,Trips by human drivers,"4,000 per day (1 model vehicle ≈ 300–900 real ones)",Assumed
+Area and demand,"Requests, operator 1",170 per day,Set: AVs drive about 5% of miles
+Area and demand,"Requests, operator 2","11.3 per AV per day, as operator 1",Assumed
+Area and demand,Trips by hour of day,Drivers: Los Angeles; ride-hail: U.S. taxi and app rides,FHWA (2018)
+Area and demand,Origins and destinations,Equally likely at every node,Assumed
+Roads,Free-flow speed,"Freeway 45 mph, arterial 25 mph (door to door)",Assumed
+Roads,Capacity per direction,"Freeway 30, arterial 12 model vehicles/h",Calibrated: freeway delay (Caltrans 2022)
+Roads,Travel time t,"t₀ [1 + 0.15 (q/c)^4], at most 6 t₀; q = vehicles that entered in the last 60 min",BPR (1964); cap assumed
+Roads,Rain,Capacity × 0.92; incident rates × 2.33,Assumed; Skabardonis et al. (1995)
+Fleets and depots,AVs,"Operator 1: 15. Operator 2: 5, 10, 15",Assumed; operator 2 is a sweep
+Fleets and depots,Range,180 mi full; 60–180 mi at the start of the day,FMT; assumed
+Fleets and depots,Energy use,2.0 mi/kWh,Eletric-Vehicles.com (2026)
+Fleets and depots,Charging rule,Go to a depot below 50 mi; keep 10 mi in reserve,Assumed
+Fleets and depots,Request cancelled if,No AV is assigned within 20 min,Assumed
+Fleets and depots,Existing depots,"Santa Monica, Sawtelle, LAX, Culver City",This study
+Fleets and depots,Sites for a fifth depot,"West Hollywood, Downtown, Playa del Rey, Mid-City, Hollywood, Pasadena",This study
+Fleets and depots,Chargers,"2 per depot, 108 kW each",Assumed
+Fleets and depots,Choice of depot,Least drive + queue + slow charging (35-min session),Assumed
+Fleets and depots,Towed AV returns,After 12 h,Assumed
+Power grid,Feeder,"IEEE 33-bus, 3.715 MW of customers; one per utility",Baran and Wu (1989)
+Power grid,Power flow,Full AC (pandapower),Thurner et al. (2018)
+Power grid,Utility of each node,"LADWP: Sawtelle, LAX, Downtown, Playa del Rey, Mid-City, Hollywood; SCE: Santa Monica, West Hollywood, Culver City; PWP: Pasadena",Service areas
+Power grid,Bus of each node,"Santa Monica 21, Sawtelle 3, West Hollywood 7, LAX 26, Culver City 22, Downtown 2, Playa del Rey 23, Mid-City 10, Hollywood 28, Pasadena 32",Assumed (tested with other maps)
+Power grid,Voltage,Substation 1.05 p.u.; limits 0.95–1.05 p.u.,Assumed; ANSI C84.1
+Power grid,Line rating,"300 A (first 5 lines), 150 A (others)",Assumed
+Power grid,Restoration,"Up to 2 of 5 tie switches, 1 h after a fault",Assumed; Allan et al. (1991)
+Power grid,Depot power factor,0.95,Assumed
+Power grid,Hazard zones (buses),"Wildfire and PSPS 18–21, 29–32; flood 23 (100-year), 22–24 (500-year)",Assumed
+Power outages,Unplanned outages,"LADWP 0.66, SCE 0.90, PWP 0.38 per customer-year","LADWP, SCE, EIA (2026)"
+Power outages,Length of an outage,"LADWP 168, SCE 107, PWP 96 min on average","LADWP, SCE, EIA (2026)"
+Power outages,Mean line repair time,"LADWP 242, SCE 145, PWP 127 min (exponential)",Calibrated: two rows above
+Power outages,Planned outages,"0.31 per customer-year, 300 min","SCE (2026), used for all"
+Power outages,Storm,"0.18 per customer-year, 517 min; each line fails with p = 0.10",SCE (2026); p assumed
+Power outages,Repair after a storm,"Lognormal, mean 660 min, σ = 1",Calibrated; σ assumed
+Dark signals and remote assistance,Capacity at dark signals,Arterial 0.4 (range 0.2–0.4); freeway link 0.85,From Al-Kaisy and Doruk (2023)
+Dark signals and remote assistance,Signals with a battery,"50%, for 6 h","Bramble (2023), Austin"
+Dark signals and remote assistance,Distance between signals,0.32 mi; on 15% of a freeway link,LADOT (2016); 15% assumed
+Dark signals and remote assistance,AV asks for help,At 0.23 of the dark signals it crosses,"Waymo (2025, 2026a)"
+Dark signals and remote assistance,Remote agents,"70 per 3,000 AVs",Waymo (2026b)
+Dark signals and remote assistance,Agent time per request,2.7 min,"Calibrated to Dec 20, 2025"
+Dark signals and remote assistance,Service suspended,After 55 min of waits ≥ 2 min; for 6–20 h,Waymo (2026a); FMT
+Dark signals and remote assistance,Stop that needs a tow,4% of stops ≥ 2 min; 60–120 min,Waymo (2026a); FMT
+Dark signals and remote assistance,Road with a stopped AV,Capacity × 0.35–0.78,Lindley (1986)
+"Everyday failures (whole area, on average)","Incident, driver",159 per day; 15–24 min; capacity × 0.81–0.99 (× 0.35–0.78 for the 10.3% in a lane),FMT; Lindley (1986)
+"Everyday failures (whole area, on average)","Freeway closed, driver",0.50 per day; 60 ± 20 min (30–120),FMT; duration assumed
+"Everyday failures (whole area, on average)","Major incident, driver",0.21 per day; 3.3 ± 0.8 h; slows two adjacent roads,FMT; spread assumed
+"Everyday failures (whole area, on average)","The same three, AV",3.75 and 0.010 per day; 0.59 per year,FMT
+"Everyday failures (whole area, on average)",AV out of energy,Blocks a lane for 30–60 min,FMT
+"Everyday failures (whole area, on average)",AV hinders responders,"0.17 per AV-year; clearance + 5, 15, 30 min",FMT
+Rare events: yearly rate × days of impact; what happens,Rain,34.1 per year × 1 day,FMT
+Rare events: yearly rate × days of impact; what happens,Line fault,8.56 per year × 1 day; one line of one feeder,From the outage rows
+Rare events: yearly rate × days of impact; what happens,Planned outage,"6.75 per year × 1 day; one line, starts 8–10 am",From the outage rows
+Rare events: yearly rate × days of impact; what happens,Storm,0.374 per year × 1 day; lines on all three feeders,From the outage rows
+Rare events: yearly rate × days of impact; what happens,PSPS,0.5 per year × 1.5 days; SCE and PWP zones dark 24–48 h,FMT; reaches area 10% (assumed)
+Rare events: yearly rate × days of impact; what happens,"Wildfire, one road",0.111 per year × 10 days; one of four hill roads closed,FMT
+Rare events: yearly rate × days of impact; what happens,"Wildfire, three roads","0.016 per year × 1.5 days; three closed, PSPS, Hollywood dark, 36 h",FMT
+Rare events: yearly rate × days of impact; what happens,"Flood, 100-year","0.008 per year × 1 day; one road and bus 23, 6–24 h",FMT
+Rare events: yearly rate × days of impact; what happens,"Flood, 500-year","0.002 per year × 2 days; three roads, buses 22–24, 48 h",FMT
+Rare events: yearly rate × days of impact; what happens,"Earthquake, M ≥ 6.7","0.0229 per year × 1 day; 3–4 freeways closed, all roads × 0.7 for 4 h, no power for 6–24 h",FMT; effects part assumed
+Rare events: yearly rate × days of impact; what happens,Fleet connectivity loss,"0.0831 per year × 1 day; every moving AV of operator 1 stops 2–10 min, 3% are towed, service off 6–20 h",FMT
+Measures,On time,Picked up within 20 min of the request; mean wait capped at 20 min,This study
+Measures,Resilience,Service lost over 72 h; hours until the 3-h average is back at 90%,After Bruneau et al. (2003)
+Measures,Simulated days,"200 ordinary, 100 per rare event, same for every layout",This study
