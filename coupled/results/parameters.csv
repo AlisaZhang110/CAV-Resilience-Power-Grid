@@ -2,23 +2,22 @@ group,parameter,value,source
 Area and demand,Study area,337 mi²; 10 nodes; 9 freeway and 8 arterial links,This study
 Area and demand,Road length,Straight-line distance × 1.3,Assumed
 Area and demand,Time step; run,1 min; one weekday (four for resilience),This study
-Area and demand,Trips by human drivers,"4,000 per day (1 model vehicle ≈ 300–900 real ones)",Assumed
-Area and demand,"Requests, operator 1",170 per day,Set: 5% of miles by AVs
-Area and demand,"Requests, operator 2","11.3 per AV per day, as operator 1",Assumed
+Area and demand,Trips by human drivers,"24,000 per day (1 model car ≈ 50–150 real ones)",Assumed
+Area and demand,Ride requests,11.3 per AV per day,Set: 5% of miles by fleet A
 Area and demand,Trips by hour of day,Drivers: Los Angeles; ride-hail: U.S. average,FHWA (2018)
 Area and demand,Origins and destinations,Equally likely at every node,Assumed
 Roads,Free-flow speed,"Freeway 45 mph, arterial 25 mph (door to door)",Assumed
-Roads,Capacity per direction,"Freeway 30, arterial 12 model vehicles/h",Calibrated: freeway delay (Caltrans 2025)
+Roads,Capacity per direction,"Freeway 180, arterial 72 model vehicles/h",Calibrated: freeway delay (Caltrans 2025)
 Roads,Travel time t,"t₀ [1 + 0.15 (q/c)^4], at most 6 t₀; q = vehicles that entered in the last 60 min",BPR (1964); cap assumed
 Roads,Rain,"Capacity × 0.89; incident rates × 1.71, all day",Hranac et al. (2006); Qiu and Nixon (2008)
-Fleets and depots,AVs,"Operator 1: 15. Operator 2: 5, 10, 15",Assumed; operator 2 is a sweep
+Fleets and depots,AVs,"A: 900, B: 500, C: 50 (10 per model AV)",Assumed
 Fleets and depots,Range,180 mi full; 60–180 mi at the start of the day,Assumed: 90 kWh battery
 Fleets and depots,Energy use,2.0 mi/kWh,EPA (2021); Mohan et al. (2020)
 Fleets and depots,Charging rule,Go to a depot below 50 mi; keep 10 mi in reserve,Assumed
 Fleets and depots,Request cancelled if,No AV is assigned within 20 min,Assumed
 Fleets and depots,Existing depots,"Santa Monica, Sawtelle, LAX, Culver City",This study
-Fleets and depots,Sites for a fifth depot,"West Hollywood, Downtown, Playa del Rey, Mid-City, Hollywood, Pasadena",This study
-Fleets and depots,Chargers,"2 per depot, 108 kW each",Assumed
+Fleets and depots,Sites for new depots,"West Hollywood, Downtown, Playa del Rey, Mid-City, Hollywood, Pasadena",This study
+Fleets and depots,Chargers,"30 per depot (also 20), 108 kW each",Voltera (2026)
 Fleets and depots,Choice of depot,Least drive + queue + slow charging (35-min session),Assumed
 Fleets and depots,Towed AV returns,After 12 h,Assumed
 Power grid,Feeder,"IEEE 33-bus, 3.715 MW load; one per utility",Baran and Wu (1989)
@@ -32,7 +31,7 @@ Power grid,Depot power factor,0.95,Assumed
 Power grid,Hazard zones (buses),"Wildfire and PSPS 18–21, 29–32; flood 23 (100-year), 22–24 (500-year)",Assumed
 Measures,On time,Picked up within 20 min of the request; mean wait capped at 20 min,This study
 Measures,Resilience,Service lost over 72 h; hours until the 3-h average is back at 90%,After Bruneau et al. (2003)
-Measures,Simulated days,"200 ordinary, 100 per kind of event day",This study
+Measures,Simulated days,"40 ordinary, 20 per kind of event day",This study
 Power outages,Unplanned outages,"LADWP 0.66, SCE 0.90, PWP 0.38 per customer-year","LADWP, SCE, EIA (2026)"
 Power outages,Length of an outage,"LADWP 168, SCE 107, PWP 96 min on average","LADWP, SCE, EIA (2026)"
 Power outages,Mean line repair time,"LADWP 242, SCE 145, PWP 127 min (exponential)",Calibrated: two rows above
@@ -44,7 +43,7 @@ Dark signals and remote assistance,Signals with a battery,"50%, for 6 h",Assumed
 Dark signals and remote assistance,Distance between signals,0.32 mi; on 15% of a freeway link,LADOT (2016); 15% assumed
 Dark signals and remote assistance,AV asks for help,At 0.23 of the dark signals it crosses,"Waymo (2025, 2026a)"
 Dark signals and remote assistance,Remote agents,"70 per 3,000 AVs",Waymo (2026b)
-Dark signals and remote assistance,Agent time per request,2.7 min,"Calibrated to Dec 20, 2025"
+Dark signals and remote assistance,Agent time per request,4.1 min,"Calibrated to Dec 20, 2025"
 Dark signals and remote assistance,Service suspended,After 55 min of waits ≥ 2 min; for 6–20 h,Waymo (2026a); range assumed
 Dark signals and remote assistance,Stop that needs a tow,4% of stops ≥ 2 min; 60–120 min,Waymo (2026a); time assumed
 Dark signals and remote assistance,Road with a stopped AV,Capacity × 0.35–0.78,"TRB (2010), Exhibit 10-17"
@@ -64,4 +63,4 @@ Event days: yearly rate × days of impact; what happens,"Wildfire, 3 roads (both
 Event days: yearly rate × days of impact; what happens,"Flood, 100-year (both)","0.008 per year × 1 day; one road and bus 23, 6–24 h",LA County (2020)
 Event days: yearly rate × days of impact; what happens,"Flood, 500-year (both)","0.002 per year × 2 days; three roads, buses 22–24, 48 h",LA County (2020)
 Event days: yearly rate × days of impact; what happens,"Quake, M ≥ 6.7 (both)","0.0229 per year × 1 day; 3–4 freeways closed, all roads × 0.7 for 4 h, no power for 6–24 h",Field et al. (2015); effects assumed
-Event days: yearly rate × days of impact; what happens,Connectivity loss (fleet),"0.0831 per year × 1 day; every moving AV of operator 1 stops 2–10 min, 3% are towed, service off 6–20 h","Assumed, from three San Francisco events"
+Event days: yearly rate × days of impact; what happens,Connectivity loss (fleet),"0.0831 per year × 1 day; every moving AV of fleet A stops 2–10 min, 3% are towed, service off 6–20 h","Assumed, from three San Francisco events"

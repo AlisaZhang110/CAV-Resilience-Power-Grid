@@ -32,6 +32,23 @@ On ordinary, rain and one-road wildfire days the two versions give identical day
 
 ---
 
+## The three scenarios of the paper (Jan 1, 2027)
+
+`paper_scenarios.py`, results in `results/paper_scenarios.md`. Use these numbers in the paper; the sections below describe the model and the
+earlier studies, in which 1 model AV stood for about 60 real ones.
+
+1. **Resilience under multiple hazards:** fleet A (900 AVs), the four existing depots. An earthquake costs 41 of the next 72 hours of service, a
+   three-road wildfire 23, a loss of connectivity 13, a storm 11, a PSPS 3, a line fault under 1.
+2. **Where to add a depot:** fleet A. Downtown and Hollywood tie (+0.76 points of riders on time over a year, each ± 0.36).
+3. **Depot sharing as fleets enter:** B (500 AVs), then C (50), six depots. Letting every fleet use every depot is best for every fleet, +1.4
+   points with A and B and +1.7 with A, B and C. Sharing only among the newcomers gives +0.35.
+
+What differs from the main model: 1 model AV = 10 real ones (road capacity and car trips scaled to match); 30 chargers per depot, where the
+main model's 2 stood for 120; agent time per request calibrated again at this scale (4.1 min). Days: 40 ordinary and 20 per event; 30 per event
+for the four-day runs.
+
+    python -m coupled.paper_scenarios sites | resilience | paths | fleets | report
+
 ## Quick start
 
 ```bash
@@ -605,3 +622,6 @@ entries give the same values from a stronger source:
   ratio for freeway closures (0.376) is from Waymo's Safety Impact Hub (Los Angeles, data through March 2026), not from that paper.
 - Still weak, to replace or confirm by hand: SigAlert counts (CHP data, published by Crosstown, USC, 2019); PWP outages (EIA-861, above);
   rain days (NOAA normals, read on a secondary page); county crash count (TIMS, needs a login); share of signals with a battery (no source).
+- Chargers per depot (30): Voltera (2026, December 10), *Voltera Opens 12 Charging Hubs for Electric Ride-Hail and Robotaxi Fleets in 2026*
+  (822 stalls at 26 sites, more than 86 MW; 59 stalls at its Los Angeles hub). A company's press release.
+  volterapower.com/post/voltera-opens-12-charging-hubs-for-electric-ride-hail-robotaxi-fleets-in-2026

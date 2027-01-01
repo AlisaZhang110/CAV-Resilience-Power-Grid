@@ -90,6 +90,9 @@ class CoupledSim(Sim):
         p.hazards = ("1", "2", "4", "5")        # rows 9/10 now come from the grid layer
         p.mi_per_kwh = C.MI_PER_KWH
         p.n_av = sum(f["n_av"] for f in fleets)
+        if C.VEHICLE_SCALE != 1:
+            p.human_trips_per_day *= C.VEHICLE_SCALE
+            p.capacity_vph = {k: v * C.VEHICLE_SCALE for k, v in p.capacity_vph.items()}
         p.av_requests_per_day = fleets[0]["requests_per_day"]
         p.chargers = frozenset(built)
         p.ports_per_charger = C.PORTS_PER_DEPOT

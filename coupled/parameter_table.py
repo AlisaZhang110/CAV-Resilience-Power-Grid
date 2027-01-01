@@ -23,11 +23,12 @@ SHORT = {1: "Santa Monica", 2: "Sawtelle", 3: "West Hollywood", 4: "LAX", 5: "Cu
 def rows():
     from grid_layer.feeder import Feeder
     from .scenarios import build_scenarios
-    from . import experiments as X, resilience as R
+    from . import resilience as R
     import inspect
     P, G, f = Params(), C.GP, Feeder()
     sc = build_scenarios(f)
-    n_ord, n_scen = (inspect.signature(X.placement_jobs).parameters[k].default for k in ("n_ord", "n_scen"))
+    from . import paper_scenarios as K                     # the table describes the runs of the paper
+    n_ord, n_scen = (inspect.signature(K.site_jobs).parameters[k].default for k in ("n_ord", "n_scen"))
     names = lambda ns: ", ".join(SHORT[n] for n in ns)
     fwy = sum(c == "fwy" for *_, c in EDGES)
     per_day = lambda h: h * 24
@@ -40,27 +41,26 @@ def rows():
             ("Study area", f"{10 * C.ZONE_SQ_MI:.0f} mi²; {len(NODES)} nodes; {fwy} freeway and {len(EDGES) - fwy} arterial links", "This study"),
             ("Road length", f"Straight-line distance × {CIRCUITY:g}", "Assumed"),
             ("Time step; run", "1 min; one weekday (four for resilience)", "This study"),
-            ("Trips by human drivers", f"{P.human_trips_per_day:,} per day (1 model vehicle ≈ 300–900 real ones)", "Assumed"),
-            ("Requests, operator 1", f"{C.WAYMO['requests_per_day']} per day", "Set: 5% of miles by AVs"),
-            ("Requests, operator 2", f"{C.WAYMO['requests_per_day'] / C.WAYMO['n_av']:.1f} per AV per day, as operator 1", "Assumed"),
+            ("Trips by human drivers", f"{P.human_trips_per_day * K.S:,} per day (1 model car ≈ 50–150 real ones)", "Assumed"),
+            ("Ride requests", f"{C.REQUESTS_PER_AV_DAY:.1f} per AV per day", "Set: 5% of miles by fleet A"),
             ("Trips by hour of day", "Drivers: Los Angeles; ride-hail: U.S. average", "FHWA (2018)"),
             ("Origins and destinations", "Equally likely at every node", "Assumed"),
         ]),
         ("Roads", [
             ("Free-flow speed", f"Freeway {P.ff_speed_mph['fwy']:g} mph, arterial {P.ff_speed_mph['art']:g} mph (door to door)", "Assumed"),
-            ("Capacity per direction", f"Freeway {P.capacity_vph['fwy']:g}, arterial {P.capacity_vph['art']:g} model vehicles/h", "Calibrated: freeway delay (Caltrans 2025)"),
+            ("Capacity per direction", f"Freeway {P.capacity_vph['fwy'] * K.S:g}, arterial {P.capacity_vph['art'] * K.S:g} model vehicles/h", "Calibrated: freeway delay (Caltrans 2025)"),
             ("Travel time t", f"t₀ [1 + {P.bpr_alpha:g} (q/c)^{P.bpr_beta:g}], at most {P.max_tti:g} t₀; q = vehicles that entered in the last 60 min", "BPR (1964); cap assumed"),
             ("Rain", f"Capacity × {C.RAIN_CAPACITY_FACTOR:g}; incident rates × {C.RAIN_INCIDENT_MULT:g}, all day", "Hranac et al. (2006); Qiu and Nixon (2008)"),
         ]),
         ("Fleets and depots", [
-            ("AVs", f"Operator 1: {C.WAYMO['n_av']}. Operator 2: {', '.join(map(str, C.TESLA_SIZES))}", "Assumed; operator 2 is a sweep"),
+            ("AVs", ", ".join(f"{k}: {v}" for k, v in C.REAL_FLEETS.items()) + f" ({K.REAL_PER_MODEL_AV} per model AV)", "Assumed"),
             ("Range", f"{P.av_max_range_mi:g} mi full; {P.av_start_range_mi[0]:g}–{P.av_start_range_mi[1]:g} mi at the start of the day", "Assumed: 90 kWh battery"),
             ("Energy use", f"{C.MI_PER_KWH:.1f} mi/kWh", "EPA (2021); Mohan et al. (2020)"),
             ("Charging rule", f"Go to a depot below {P.av_charge_threshold_mi:g} mi; keep {P.av_reserve_mi:g} mi in reserve", "Assumed"),
             ("Request cancelled if", f"No AV is assigned within {P.av_max_wait_min:g} min", "Assumed"),
             ("Existing depots", names(C.EXISTING_DEPOTS), "This study"),
-            ("Sites for a fifth depot", names(C.CANDIDATE_SITES), "This study"),
-            ("Chargers", f"{C.PORTS_PER_DEPOT} per depot, {1000 * C.PORT_MW:.0f} kW each", "Assumed"),
+            ("Sites for new depots", names(C.CANDIDATE_SITES), "This study"),
+            ("Chargers", f"{C.REAL_CHARGERS_PER_DEPOT} per depot (also {K.LEAN['PORTS_PER_DEPOT'] * K.REAL_PER_MODEL_AV}), {1000 * C.PORT_MW:.0f} kW each", "Voltera (2026)"),
             ("Choice of depot", f"Least drive + queue + slow charging ({C.SESSION_MIN:g}-min session)", "Assumed"),
             ("Towed AV returns", f"After {C.RETURN_H:g} h", "Assumed"),
         ]),
@@ -94,7 +94,7 @@ def rows():
             ("Distance between signals", f"{C.SIGNAL_SPACING_MI:.2f} mi; on {100 * C.SURFACE_SHARE['fwy']:.0f}% of a freeway link", "LADOT (2016); 15% assumed"),
             ("AV asks for help", f"At {C.RA_REQUEST_P:.2f} of the dark signals it crosses", "Waymo (2025, 2026a)"),
             ("Remote agents", "70 per 3,000 AVs", "Waymo (2026b)"),
-            ("Agent time per request", f"{C.RA_HANDLE_MIN:g} min", "Calibrated to Dec 20, 2025"),
+            ("Agent time per request", f"{C.RA_HANDLE_MIN_FINE:g} min", "Calibrated to Dec 20, 2025"),
             ("Service suspended", f"After {C.RA_SUSPEND_AFTER_MIN} min of waits ≥ {C.RA_LONG_STOP_MIN:g} min; for {C.STALL_SUSPEND_H[0]:g}–{C.STALL_SUSPEND_H[1]:g} h", "Waymo (2026a); range assumed"),
             ("Stop that needs a tow", f"{100 * C.RA_RETRIEVE_SHARE:.0f}% of stops ≥ {C.RA_LONG_STOP_MIN:g} min; {C.STALL_TOW_MIN[0]:g}–{C.STALL_TOW_MIN[1]:g} min", "Waymo (2026a); time assumed"),
             ("Road with a stopped AV", f"Capacity × {C.DIVERSION_FACTOR[0]:g}–{C.DIVERSION_FACTOR[1]:g}", "TRB (2010), Exhibit 10-17"),
@@ -118,7 +118,7 @@ def rows():
             ("Flood, 100-year (both)", ev("flood100") + "; one road and bus 23, 6–24 h", "LA County (2020)"),
             ("Flood, 500-year (both)", ev("flood500") + "; three roads, buses 22–24, 48 h", "LA County (2020)"),
             ("Quake, M ≥ 6.7 (both)", ev("quake") + "; 3–4 freeways closed, all roads × 0.7 for 4 h, no power for 6–24 h", "Field et al. (2015); effects assumed"),
-            ("Connectivity loss (fleet)", ev("stall") + f"; every moving AV of operator 1 stops {C.STALL_SHORT_MIN[0]:g}–{C.STALL_SHORT_MIN[1]:g} min, {100 * C.STALL_TOW_SHARE:.0f}% are towed, service off {C.STALL_SUSPEND_H[0]:g}–{C.STALL_SUSPEND_H[1]:g} h", "Assumed, from three San Francisco events"),
+            ("Connectivity loss (fleet)", ev("stall") + f"; every moving AV of fleet A stops {C.STALL_SHORT_MIN[0]:g}–{C.STALL_SHORT_MIN[1]:g} min, {100 * C.STALL_TOW_SHARE:.0f}% are towed, service off {C.STALL_SUSPEND_H[0]:g}–{C.STALL_SUSPEND_H[1]:g} h", "Assumed, from three San Francisco events"),
         ]),
     ]
 
@@ -154,6 +154,7 @@ REFS = [
     "SCE (2026). *Annual Electric Reliability Report 2025*. Southern California Edison.",
     "Thurner, L., A. Scheidler, F. Schäfer, J.-H. Menke, J. Dollichon, F. Meier, S. Meinecke, and M. Braun (2018). pandapower: An open-source Python tool for convenient modeling, analysis, and optimization of electric power systems. *IEEE Transactions on Power Systems 33*(6), 6510–6521.",
     "TRB (2010). *Highway Capacity Manual 2010*. Transportation Research Board.",
+    "Voltera (2026, December 10). *Voltera Opens 12 Charging Hubs for Electric Ride-Hail and Robotaxi Fleets in 2026*. Press release.",
     "Waymo (2025, December 23). Autonomously navigating the real world: Lessons from the PG&E outage. *Waypoint: The official Waymo blog*.",
     "Waymo (2026a, January 30). *Response of Waymo LLC to the Administrative Law Judge’s Ruling of January 12, 2026*, Rulemaking 25-08-013. California Public Utilities Commission.",
     "Waymo (2026b, February 17). *Letter to Senator Edward J. Markey on remote assistance*.",
