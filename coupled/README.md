@@ -34,20 +34,26 @@ On ordinary, rain and one-road wildfire days the two versions give identical day
 
 ## The three scenarios of the paper (Jan 1, 2027)
 
-`paper_scenarios.py`, results in `results/paper_scenarios.md`. Use these numbers in the paper; the sections below describe the model and the
-earlier studies, in which 1 model AV stood for about 60 real ones.
+How to rerun them, step by step: [`../REPLICATE.md`](../REPLICATE.md). Every table and number: `results/paper_results.md`. Use those numbers in
+the paper; the sections below describe the model and the earlier studies, in which 1 model AV stood for about 60 real ones.
 
-1. **Resilience under multiple hazards:** fleet A (900 AVs), the four existing depots. An earthquake costs 41 of the next 72 hours of service, a
-   three-road wildfire 23, a loss of connectivity 13, a storm 11, a PSPS 3, a line fault under 1.
-2. **Where to add a depot:** fleet A. Downtown and Hollywood tie (+0.76 points of riders on time over a year, each ± 0.36).
-3. **Depot sharing as fleets enter:** B (500 AVs), then C (50), six depots. Letting every fleet use every depot is best for every fleet, +1.4
-   points with A and B and +1.7 with A, B and C. Sharing only among the newcomers gives +0.35.
+The main measure is **congestion**: the delay of human drivers compared with an ordinary weekday of fleet A with the four existing depots, in %
+of that weekday's delay ("points"). Riders picked up within 20 min are the second measure.
+
+1. **Resilience under multiple hazards** (fleet A, 900 AVs, the four existing depots). On the day, an earthquake adds 623% delay, a three-road wildfire
+   232%, a storm 58%. Over a year, traffic incidents (18% of weekday delay) and rain (5.2 points) matter more. When only the grid fails, dark signals
+   cause most of the delay; when roads also close, the closures do.
+2. **Where to add a depot** (fleet A). Downtown, Hollywood and Mid-City cannot be told apart (-0.63 to -0.65 points a year).
+3. **Depot sharing as fleets enter:** B (500 AVs), then C (50), six depots. Letting every fleet use every depot lowers congestion by 1.5 points a year with
+   A and B and 1.7 with all three. Sharing only among the newcomers gives 0.4.
+
+![Recovery](figures/paper_fig3_recovery.png)
 
 What differs from the main model: 1 model AV = 10 real ones (road capacity and car trips scaled to match); 30 chargers per depot, where the
 main model's 2 stood for 120; agent time per request calibrated again at this scale (4.1 min). Days: 40 ordinary and 20 per event; 30 per event
-for the four-day runs.
+for the four-day runs; 60 storms and 200 ordinary days for the robustness and incident runs.
 
-    python -m coupled.paper_scenarios sites | resilience | paths | fleets | report
+`results/paper_scenarios.md` and `paper_resilience_runs.csv` hold the same runs with riders on time as the measure (`python -m coupled.paper_scenarios report`).
 
 ## Quick start
 
@@ -62,7 +68,7 @@ python -m coupled.calibrate_ra                   # agent time per request  (alre
 python -m coupled.experiments all                # placement, fleets, sensitivity, ablation, mapping
 python -m coupled.resilience                     # four-day runs
 python -m coupled.report                         # tables -> results/, figures -> figures/
-python -m coupled.parameter_table template.docx  # Fig. 1 and Table 1 for the paper
+python -m coupled.parameter_table template.docx  # parameter table and detailed diagram in the paper's Word format
 ```
 
 Everything together is about 36,000 simulated days: about 2 h on 2 cores with PyPy for the traffic part
@@ -77,9 +83,11 @@ Everything together is about 36,000 simulated days: about 2 h on 2 cores with Py
 | `sim_worker.py` | Runs `sim.py` in a separate process (any Python or PyPy) |
 | `experiments.py` | Placement, two fleets, remote-assistance sensitivity, coupling ablation, bus-mapping sensitivity |
 | `resilience.py` | Four-day runs: service lost after an event, time to recover |
+| `paper_scenarios.py`, `paper_checks.py` | The runs of the paper: the three scenarios; recovery, traffic incidents and robustness tests |
+| `paper_results.py`, `paper_figures.py` | Every table and number of the paper, and its Figures 1-4, from the run files |
 | `report.py`, `traffic_metric.py` | Annual weighting, paired differences, traffic metric, figures, `results/summary.md` |
 | `calibrate_outages.py`, `calibrate_ra.py`, `calibrate_row8.py` | The three calibrations |
-| `model_diagram.py`, `parameter_table.py` | Fig. 1 and Table 1 of the paper, with values read from the code |
+| `model_diagram.py`, `parameter_table.py` | A detailed model diagram and the table of every parameter, with values read from the code |
 | `fleet_scale.py`, `grid_coupling_studies.py`, `hazard_contributions.py`, `feeder_sensitivity.py` | Earlier studies, not moved to the new model (each says so at the top) |
 | `check_av_demand.py` | The AV demand check |
 | `results/` | One row per simulated day (`*_runs.csv`) and the summaries |

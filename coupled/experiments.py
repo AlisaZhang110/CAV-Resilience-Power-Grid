@@ -59,6 +59,8 @@ def prepare(job):
     days = job.get("days", 1)
     if "solved" in job:                     # grid states given directly (calibrate_ra.py)
         return dict(job, segments=job["solved"])
+    if "DEPOT_RATED_MW" in job.get("config", {}):   # a depot of another size asks the grid for another load
+        C.DEPOT_RATED_MW = job["config"]["DEPOT_RATED_MW"]
     feeder = _feeder(job.get("node_bus"))   # first: the wildfire scenario looks up Hollywood's bus
     ev = job.get("events") or events_for(job["scenario"], job["seed"], days)
     seg = solve_grid(feeder, set(job["built"]), ev["grid"], 1440 * days).segments

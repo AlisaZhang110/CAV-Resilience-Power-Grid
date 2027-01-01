@@ -93,7 +93,7 @@ def resilience_run(n=30):
     pd.DataFrame(rows).to_csv(os.path.join(X.RES, "paper_resilience_runs.csv"), index=False, lineterminator="\n")
 
 
-def calibrate(handles, n=60):
+def calibrate(handles, n=600):
     from . import calibrate_ra as K
     js = K.jobs(handles, range(n))
     for j in js:

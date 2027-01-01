@@ -137,7 +137,7 @@ RA_REQUEST_P = 1593 / 7000        # [SRC: Waymo CPUC filing 2026; Waymo 2025] st
                                   #   Dec 20, 2025. Rough: the stops include some with other causes, and crossings were ">7,000"
 RA_HANDLE_MIN = 2.7               # agent-minutes per request. CALIBRATED (calibrate_ra.py): a replay of Dec 20, 2025 then
                                   #   suspends the service at 5:55 pm. It gives 0.8 long stops per AV; Waymo reported 1.9, all causes
-RA_HANDLE_MIN_FINE = 4.1          # the same replay at the vehicle scale of paper_scenarios.py: suspended at 18.0 h (median of 150 days)
+RA_HANDLE_MIN_FINE = 4.1          # the same replay at the vehicle scale of paper_scenarios.py: suspended at 17.8 h, i.e. 5:46 pm (median of 600 days)
 RA_LONG_STOP_MIN = 2.0            # [SRC: CPUC D.24-11-002] a "stoppage" is 120 s or more
 RA_RETRIEVE_SHARE = 0.04          # [DOC] <4% of the stops >= 2 min needed a manual retrieval (60-120 min, above)
 RA_SUSPEND_AFTER_MIN = 55         # [SRC: Waymo CPUC filing 2026] requests surged ~5 pm, service was suspended ~5:55 pm
@@ -170,6 +170,12 @@ VEHICLE_SCALE = 1
 REAL_FLEETS = {"A": 900, "B": 500, "C": 50}                 # [USER] Jan 1, 2027
 REAL_CHARGERS_PER_DEPOT = 30      # [SRC: Voltera, Dec 10, 2026] 822 stalls at 26 sites (32 each, 105 kW per stall); its Los Angeles
                                   #   hub has 59. The main model's 2 ports would stand for 120 chargers, which is too many
+
+# Options used only by paper_checks.py (robustness tests of the paper). The defaults change nothing.
+NODE_WEIGHTS = None       # {node: weight} trips and requests favour some nodes; None = all nodes equally likely
+MAX_TTI = None            # cap on travel time, in multiples of free flow; None = the traffic layer's 6
+INCIDENTS_OFF = ""        # everyday-incident rows without effect: 1-3 human drivers, 4-6 AVs. They are still drawn, so that
+                          #   every other random draw of the day stays the same
 
 # ---------------------------------------------------------------------------
 # 7. Metrics

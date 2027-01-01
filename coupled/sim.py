@@ -100,6 +100,10 @@ class CoupledSim(Sim):
         p.rain_capacity_factor, p.rain_incident_mult = C.RAIN_CAPACITY_FACTOR, C.RAIN_INCIDENT_MULT
         p.forced_blocks = list(events["blocks"])
         p.sim_minutes = 1440 * days
+        if C.NODE_WEIGHTS:
+            p.node_weights = dict(C.NODE_WEIGHTS)
+        if C.MAX_TTI:
+            p.max_tti = C.MAX_TTI
         super().__init__(p, seed, hazards_on=True, profiles=profiles)
 
         self.E = {}                     # (u, v) -> undirected key, miles, free-flow min, capacity, road class
@@ -216,6 +220,17 @@ class CoupledSim(Sim):
                 for a, fac in zip(div, facs):
                     for de in (a, (a[1], a[0])):
                         self.cap_events[de].append((t + dur + extra, fac, row))
+        if C.INCIDENTS_OFF:                            # paper_checks.py: what does each kind of incident cost?
+            for de, lst in self.cap_events.items():
+                if any(x[2] in C.INCIDENTS_OFF for x in lst):
+                    self.cap_events[de] = [x for x in lst if x[2] not in C.INCIDENTS_OFF]
+            self._cf.clear()
+
+    def _block(self, e, dur, row):
+        self._amp_extra_last = 0
+        if C.INCIDENTS_OFF and row in C.INCIDENTS_OFF:
+            return
+        super()._block(e, dur, row)
 
     def _log_event(self, row, where, start, dur, factor, sep=" -> "):
         extra = 0
