@@ -10,8 +10,8 @@ rebuilds every table and figure from the run files that are already in this repo
 | 1 | Get the code | 1 min |
 | 2 | Install the packages | 5 min |
 | 3 | Rebuild the tables and figures from the saved runs | 1 min |
-| 4 | Check that the simulation gives the same numbers on your computer | 8 min with PyPy, longer without |
-| 5 | Rerun everything from zero | about 1 h 15 min with PyPy on 2 cores, several hours without |
+| 4 | Check that the simulation gives the same numbers on your computer | 5 min with PyPy, 7 min without |
+| 5 | Rerun everything from zero | about 1 h 15 min with PyPy on 2 cores; allow 2-3 times that without |
 | 6 | Optional: redo the calibration | 5 min with PyPy |
 
 ## Step 1. Get the code
@@ -42,7 +42,7 @@ export PYTHONPATH=.                    # Windows PowerShell: $env:PYTHONPATH="."
 
 If a version is not available for your Python, use `pip install -r requirements.txt` instead.
 
-**Optional, for steps 4 to 6: PyPy.** It is another Python that runs the traffic simulation 2-3 times faster. Download it from
+**Optional, useful for step 5: PyPy.** It is another Python that runs long simulations 2-3 times faster; the results are the same. Download it from
 <https://pypy.org>, then:
 
 ```bash
@@ -76,6 +76,7 @@ Then open `coupled/results/paper_results.md` and compare it with the paper:
 | Figures 1 and 2 (map, model steps) | `coupled/figures/paper_fig1_map.png`, `paper_fig2_model.png` |
 
 **What should match.** The estimates match exactly. The 95% intervals come from random resampling, so they can differ slightly from the paper.
+The figures show the same data, but letters can look slightly different, because the fonts on your computer may differ.
 
 ## Step 4. Check the simulation on your computer
 
@@ -84,7 +85,7 @@ python -m coupled.paper_checks verify
 ```
 
 This reruns one seed of every group in every run file and compares it with the saved file. It should end with
-`All files reproduced.` If a line says `DIFFERENT`, check the package versions first.
+`All files reproduced.` We tested this in a fresh copy, with normal Python and with PyPy: every value was the same. If a line says `DIFFERENT`, check the package versions first.
 
 ## Step 5. Rerun everything
 
