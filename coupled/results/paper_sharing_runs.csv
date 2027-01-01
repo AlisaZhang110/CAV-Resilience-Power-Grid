@@ -1,0 +1,281 @@
+config,variant,scenario,seed,human_trips,human_delay_per_trip,all_on_time_pct,Waymo_on_time_pct,B_on_time_pct,all_requests,ra_requests,ra_long_stops,suspended_h,C_on_time_pct
+A+B+C:all,fixed demand,ordinary,0,24057,4.1585,98.2353,100.0,97.2603,1020,0,0,0.0,78.3784
+A+B+C:all,fixed demand,ordinary,1,23797,4.8654,97.7845,100.0,95.2514,993,0,0,0.0,84.375
+A+B+C:all,fixed demand,ordinary,2,23881,6.8694,98.7395,99.4881,99.705,952,0,0,0.0,70.3704
+A+B+C:all,fixed demand,ordinary,3,23909,3.9916,99.0918,99.6716,100.0,991,0,0,0.0,81.0811
+A+B+C:all,fixed demand,ordinary,4,23947,5.7948,99.24,99.8243,99.6825,921,0,0,0.0,86.4865
+A+B+C:all,fixed demand,ordinary,5,24046,3.9335,99.2965,100.0,98.8764,995,0,0,0.0,90.0
+A+B+C:all,fixed demand,ordinary,6,23779,3.93,98.8625,100.0,97.8852,967,0,0,0.0,89.1892
+A+B+C:all,fixed demand,ordinary,7,23850,4.1291,99.1623,100.0,99.7151,955,0,0,0.0,77.4194
+A+B+C:all,fixed demand,ordinary,8,24080,3.8861,98.5337,98.7692,99.7085,1023,0,0,0.0,80.0
+A+B+C:all,fixed demand,ordinary,9,24163,4.1805,98.3607,100.0,99.4565,976,0,0,0.0,65.0
+A+B+C:all,fixed demand,ordinary,10,23869,4.123,98.3083,100.0,98.5876,1064,0,0,0.0,66.6667
+A+B+C:all,fixed demand,ordinary,11,23838,4.3871,98.7154,100.0,100.0,1012,0,0,0.0,66.6667
+A+B+C:all,fixed demand,ordinary,12,23977,4.0482,98.5714,100.0,99.1354,980,0,0,0.0,75.5556
+A+B+C:all,fixed demand,ordinary,13,23802,4.1483,98.9451,100.0,98.3498,948,0,0,0.0,84.375
+A+B+C:all,fixed demand,ordinary,14,24151,4.3819,99.1071,99.376,98.8338,1008,0,0,0.0,95.8333
+A+B+C:all,fixed demand,ordinary,15,24025,3.8114,99.2746,100.0,98.1481,965,0,0,0.0,96.5517
+A+B+C:all,fixed demand,ordinary,16,23982,4.0012,98.8107,99.6748,100.0,1009,0,0,0.0,75.0
+A+B+C:all,fixed demand,ordinary,17,23921,3.9484,98.8615,100.0,98.2456,1054,0,0,0.0,83.7838
+A+B+C:all,fixed demand,ordinary,18,24095,3.9438,98.7403,100.0,100.0,1032,0,0,0.0,62.8571
+A+B+C:all,fixed demand,ordinary,19,23837,7.5068,98.6721,100.0,98.5549,979,0,0,0.0,76.4706
+A+B+C:all,fixed demand,ordinary,20,23921,3.8832,98.6444,99.8344,100.0,959,0,0,0.0,72.093
+A+B+C:all,fixed demand,ordinary,21,23831,3.7562,99.1388,100.0,99.4286,1045,0,0,0.0,72.0
+A+B+C:all,fixed demand,ordinary,22,24054,4.0742,99.1185,100.0,99.7059,1021,0,0,0.0,80.4878
+A+B+C:all,fixed demand,ordinary,23,23948,3.6761,99.5283,100.0,100.0,1060,0,0,0.0,85.7143
+A+B+C:all,fixed demand,ordinary,24,23914,4.1527,99.7085,100.0,100.0,1029,0,0,0.0,89.2857
+A+B+C:all,fixed demand,ordinary,25,24042,4.2408,99.4123,100.0,99.7423,1021,0,0,0.0,86.4865
+A+B+C:all,fixed demand,ordinary,26,23807,5.9724,98.4925,100.0,99.3921,995,0,0,0.0,65.7895
+A+B+C:all,fixed demand,ordinary,27,24070,6.7691,97.7143,98.0031,98.1132,1050,0,0,0.0,85.7143
+A+B+C:all,fixed demand,ordinary,28,23793,3.8343,99.6094,99.8428,100.0,1024,0,0,0.0,84.2105
+A+B+C:all,fixed demand,ordinary,29,24050,5.08,99.1886,99.6737,99.41,986,0,0,0.0,88.2353
+A+B+C:all,fixed demand,ordinary,30,24060,4.0428,99.5117,100.0,100.0,1024,0,0,0.0,87.1795
+A+B+C:all,fixed demand,ordinary,31,23807,3.8695,98.5323,100.0,97.0845,1022,0,0,0.0,87.1795
+A+B+C:all,fixed demand,ordinary,32,24028,3.9636,97.7343,98.8255,98.8166,971,0,0,0.0,70.2703
+A+B+C:all,fixed demand,ordinary,33,24002,3.9699,99.6,100.0,100.0,1000,0,0,0.0,86.6667
+A+B+C:all,fixed demand,ordinary,34,23955,4.7473,99.1018,100.0,99.6785,1002,0,0,0.0,81.3953
+A+B+C:all,fixed demand,ordinary,35,24305,3.979,99.1927,100.0,99.422,991,0,0,0.0,81.8182
+A+B+C:all,fixed demand,ordinary,36,23697,3.7525,98.7179,100.0,99.4236,1014,0,0,0.0,72.5
+A+B+C:all,fixed demand,ordinary,37,23740,3.8331,99.7085,100.0,99.711,1029,0,0,0.0,93.1034
+A+B+C:all,fixed demand,ordinary,38,23724,4.9825,99.0769,100.0,100.0,975,0,0,0.0,82.3529
+A+B+C:all,fixed demand,ordinary,39,23672,5.7929,99.0167,99.685,100.0,1017,0,0,0.0,78.3784
+A+B+C:newcomers,fixed demand,ordinary,0,24057,4.186,96.1765,98.8673,93.4247,1020,0,0,0.0,78.3784
+A+B+C:newcomers,fixed demand,ordinary,1,23797,4.8935,97.3817,100.0,94.1341,993,0,0,0.0,84.375
+A+B+C:newcomers,fixed demand,ordinary,2,23881,6.8986,98.4244,99.4881,99.41,952,0,0,0.0,62.963
+A+B+C:newcomers,fixed demand,ordinary,3,23909,4.022,98.2846,98.5222,100.0,991,0,0,0.0,78.3784
+A+B+C:newcomers,fixed demand,ordinary,4,23947,5.808,99.1314,99.6485,99.6825,921,0,0,0.0,86.4865
+A+B+C:newcomers,fixed demand,ordinary,5,24046,3.9694,99.598,100.0,99.7191,995,0,0,0.0,90.0
+A+B+C:newcomers,fixed demand,ordinary,6,23779,3.9226,99.3795,100.0,100.0,967,0,0,0.0,83.7838
+A+B+C:newcomers,fixed demand,ordinary,7,23850,4.1228,99.1623,100.0,99.7151,955,0,0,0.0,77.4194
+A+B+C:newcomers,fixed demand,ordinary,8,24080,3.9319,96.4809,95.8462,100.0,1023,0,0,0.0,70.0
+A+B+C:newcomers,fixed demand,ordinary,9,24163,4.2284,97.4385,98.0634,99.4565,976,0,0,0.0,70.0
+A+B+C:newcomers,fixed demand,ordinary,10,23869,4.1585,96.5226,97.3174,97.4576,1064,0,0,0.0,74.359
+A+B+C:newcomers,fixed demand,ordinary,11,23838,4.4184,98.0237,99.532,100.0,1012,0,0,0.0,56.4103
+A+B+C:newcomers,fixed demand,ordinary,12,23977,4.093,98.4694,99.8299,98.2709,980,0,0,0.0,82.2222
+A+B+C:newcomers,fixed demand,ordinary,13,23802,4.1483,98.7342,100.0,98.3498,948,0,0,0.0,78.125
+A+B+C:newcomers,fixed demand,ordinary,14,24151,4.4084,99.4048,99.376,99.7085,1008,0,0,0.0,95.8333
+A+B+C:newcomers,fixed demand,ordinary,15,24025,3.8514,98.5492,99.5098,96.9136,965,0,0,0.0,96.5517
+A+B+C:newcomers,fixed demand,ordinary,16,23982,4.0272,98.1169,99.6748,98.3051,1009,0,0,0.0,72.5
+A+B+C:newcomers,fixed demand,ordinary,17,23921,3.9662,97.4383,97.9259,99.4152,1054,0,0,0.0,70.2703
+A+B+C:newcomers,fixed demand,ordinary,18,24095,3.9777,98.5465,100.0,98.8235,1032,0,0,0.0,68.5714
+A+B+C:newcomers,fixed demand,ordinary,19,23837,7.5733,96.1185,99.4992,92.4855,979,0,0,0.0,73.5294
+A+B+C:newcomers,fixed demand,ordinary,20,23921,3.9198,96.1418,98.0132,98.7179,959,0,0,0.0,51.1628
+A+B+C:newcomers,fixed demand,ordinary,21,23831,3.7738,99.5215,100.0,100.0,1045,0,0,0.0,80.0
+A+B+C:newcomers,fixed demand,ordinary,22,24054,4.0974,98.6288,99.2188,99.7059,1021,0,0,0.0,80.4878
+A+B+C:newcomers,fixed demand,ordinary,23,23948,3.7144,98.2075,100.0,97.644,1060,0,0,0.0,71.4286
+A+B+C:newcomers,fixed demand,ordinary,24,23914,4.2192,97.1817,100.0,93.4066,1029,0,0,0.0,82.1429
+A+B+C:newcomers,fixed demand,ordinary,25,24042,4.2718,98.4329,100.0,97.6804,1021,0,0,0.0,81.0811
+A+B+C:newcomers,fixed demand,ordinary,26,23807,6.0098,98.392,99.5223,99.0881,995,0,0,0.0,73.6842
+A+B+C:newcomers,fixed demand,ordinary,27,24070,6.88,94.8571,94.7773,95.6873,1050,0,0,0.0,85.7143
+A+B+C:newcomers,fixed demand,ordinary,28,23793,3.893,97.8516,98.7421,97.019,1024,0,0,0.0,84.2105
+A+B+C:newcomers,fixed demand,ordinary,29,24050,5.0838,99.0872,99.6737,99.115,986,0,0,0.0,88.2353
+A+B+C:newcomers,fixed demand,ordinary,30,24060,4.0506,99.707,100.0,100.0,1024,0,0,0.0,92.3077
+A+B+C:newcomers,fixed demand,ordinary,31,23807,3.9039,96.9667,99.5312,93.586,1022,0,0,0.0,84.6154
+A+B+C:newcomers,fixed demand,ordinary,32,24028,3.9674,97.5283,97.8188,99.7041,971,0,0,0.0,72.973
+A+B+C:newcomers,fixed demand,ordinary,33,24002,4.046,98.6,98.88,98.5507,1000,0,0,0.0,93.3333
+A+B+C:newcomers,fixed demand,ordinary,34,23955,4.796,96.4072,99.6914,91.9614,1002,0,0,0.0,79.0698
+A+B+C:newcomers,fixed demand,ordinary,35,24305,3.9971,97.4773,98.2026,97.1098,991,0,0,0.0,87.8788
+A+B+C:newcomers,fixed demand,ordinary,36,23697,3.7686,99.0138,100.0,100.0,1014,0,0,0.0,75.0
+A+B+C:newcomers,fixed demand,ordinary,37,23740,3.8532,99.8056,100.0,100.0,1029,0,0,0.0,93.1034
+A+B+C:newcomers,fixed demand,ordinary,38,23724,5.0166,97.3333,100.0,95.7317,975,0,0,0.0,76.4706
+A+B+C:newcomers,fixed demand,ordinary,39,23672,5.8501,96.8535,96.6929,99.1304,1017,0,0,0.0,78.3784
+A+B+C:own,fixed demand,ordinary,0,24057,4.2003,95.5882,98.7055,92.8767,1020,0,0,0.0,70.2703
+A+B+C:own,fixed demand,ordinary,1,23797,4.8853,96.8781,100.0,92.7374,993,0,0,0.0,84.375
+A+B+C:own,fixed demand,ordinary,2,23881,6.8912,98.3193,99.4881,99.115,952,0,0,0.0,62.963
+A+B+C:own,fixed demand,ordinary,3,23909,4.0266,98.1837,98.8506,100.0,991,0,0,0.0,70.2703
+A+B+C:own,fixed demand,ordinary,4,23947,5.8118,99.1314,99.6485,99.6825,921,0,0,0.0,86.4865
+A+B+C:own,fixed demand,ordinary,5,24046,3.9707,99.6985,100.0,100.0,995,0,0,0.0,90.0
+A+B+C:own,fixed demand,ordinary,6,23779,3.9354,99.3795,100.0,100.0,967,0,0,0.0,83.7838
+A+B+C:own,fixed demand,ordinary,7,23850,4.1312,99.0576,100.0,99.7151,955,0,0,0.0,74.1935
+A+B+C:own,fixed demand,ordinary,8,24080,3.9368,96.2854,95.5385,100.0,1023,0,0,0.0,70.0
+A+B+C:own,fixed demand,ordinary,9,24163,4.213,97.3361,98.0634,98.913,976,0,0,0.0,72.5
+A+B+C:own,fixed demand,ordinary,10,23869,4.1489,96.2406,97.3174,96.3277,1064,0,0,0.0,76.9231
+A+B+C:own,fixed demand,ordinary,11,23838,4.4208,98.1225,99.376,100.0,1012,0,0,0.0,61.5385
+A+B+C:own,fixed demand,ordinary,12,23977,4.086,98.4694,99.8299,98.2709,980,0,0,0.0,82.2222
+A+B+C:own,fixed demand,ordinary,13,23802,4.1846,98.9451,100.0,98.3498,948,0,0,0.0,84.375
+A+B+C:own,fixed demand,ordinary,14,24151,4.4036,99.1071,99.376,99.4169,1008,0,0,0.0,87.5
+A+B+C:own,fixed demand,ordinary,15,24025,3.8498,98.4456,99.6732,96.2963,965,0,0,0.0,96.5517
+A+B+C:own,fixed demand,ordinary,16,23982,4.0326,98.0178,99.6748,98.3051,1009,0,0,0.0,70.0
+A+B+C:own,fixed demand,ordinary,17,23921,4.012,97.3435,97.6296,99.4152,1054,0,0,0.0,72.973
+A+B+C:own,fixed demand,ordinary,18,24095,3.9607,98.3527,100.0,98.8235,1032,0,0,0.0,62.8571
+A+B+C:own,fixed demand,ordinary,19,23837,7.5799,96.8335,99.4992,93.6416,979,0,0,0.0,82.3529
+A+B+C:own,fixed demand,ordinary,20,23921,3.9471,95.829,98.0132,97.4359,959,0,0,0.0,53.4884
+A+B+C:own,fixed demand,ordinary,21,23831,3.7835,99.5215,100.0,100.0,1045,0,0,0.0,80.0
+A+B+C:own,fixed demand,ordinary,22,24054,4.09,98.5309,99.2188,100.0,1021,0,0,0.0,75.6098
+A+B+C:own,fixed demand,ordinary,23,23948,3.7148,97.8302,100.0,96.3351,1060,0,0,0.0,74.2857
+A+B+C:own,fixed demand,ordinary,24,23914,4.2001,97.7648,100.0,95.0549,1029,0,0,0.0,82.1429
+A+B+C:own,fixed demand,ordinary,25,24042,4.2748,98.4329,100.0,97.9381,1021,0,0,0.0,78.3784
+A+B+C:own,fixed demand,ordinary,26,23807,6.0146,98.191,98.5669,99.3921,995,0,0,0.0,81.5789
+A+B+C:own,fixed demand,ordinary,27,24070,6.8614,94.6667,94.6237,95.4178,1050,0,0,0.0,85.7143
+A+B+C:own,fixed demand,ordinary,28,23793,3.9005,97.5586,98.4277,96.748,1024,0,0,0.0,84.2105
+A+B+C:own,fixed demand,ordinary,29,24050,5.0926,98.8844,99.6737,98.8201,986,0,0,0.0,85.2941
+A+B+C:own,fixed demand,ordinary,30,24060,4.0522,99.707,100.0,100.0,1024,0,0,0.0,92.3077
+A+B+C:own,fixed demand,ordinary,31,23807,3.9029,96.6732,99.5312,92.7114,1022,0,0,0.0,84.6154
+A+B+C:own,fixed demand,ordinary,32,24028,3.9739,97.3223,97.3154,100.0,971,0,0,0.0,72.973
+A+B+C:own,fixed demand,ordinary,33,24002,4.049,98.3,99.04,97.3913,1000,0,0,0.0,93.3333
+A+B+C:own,fixed demand,ordinary,34,23955,4.7898,97.3054,99.6914,94.5338,1002,0,0,0.0,81.3953
+A+B+C:own,fixed demand,ordinary,35,24305,4.0038,97.3764,98.2026,97.1098,991,0,0,0.0,84.8485
+A+B+C:own,fixed demand,ordinary,36,23697,3.7719,98.8166,100.0,100.0,1014,0,0,0.0,70.0
+A+B+C:own,fixed demand,ordinary,37,23740,3.8765,99.7085,100.0,99.711,1029,0,0,0.0,93.1034
+A+B+C:own,fixed demand,ordinary,38,23724,5.0038,97.5385,100.0,96.0366,975,0,0,0.0,78.4314
+A+B+C:own,fixed demand,ordinary,39,23672,5.8493,96.6568,96.2205,99.7101,1017,0,0,0.0,75.6757
+"A+B+C:own, 7th depot",own demand,ordinary,0,24038,4.4069,96.2623,98.5309,95.7295,1632,0,0,0.0,55.102
+"A+B+C:own, 7th depot",own demand,ordinary,1,24139,5.4648,98.05,99.9023,96.6431,1641,0,0,0.0,76.4706
+"A+B+C:own, 7th depot",own demand,ordinary,2,24053,7.4262,94.2075,97.1519,94.0351,1571,0,0,0.0,43.3962
+"A+B+C:own, 7th depot",own demand,ordinary,3,24046,4.6173,95.7949,97.8918,94.0068,1736,0,0,0.0,75.4098
+"A+B+C:own, 7th depot",own demand,ordinary,4,24054,6.0728,96.7299,98.0827,96.0986,1529,0,0,0.0,76.4706
+"A+B+C:own, 7th depot",own demand,ordinary,5,23746,4.0942,98.2306,99.3097,98.7654,1639,0,0,0.0,74.1379
+"A+B+C:own, 7th depot",own demand,ordinary,6,23836,4.2327,97.1573,99.2497,96.8858,1583,0,0,0.0,72.2222
+"A+B+C:own, 7th depot",own demand,ordinary,7,23820,4.4827,95.676,96.2151,97.2743,1642,0,0,0.0,66.6667
+"A+B+C:own, 7th depot",own demand,ordinary,8,23852,4.3245,96.7391,98.2008,96.3303,1656,0,0,0.0,72.7273
+"A+B+C:own, 7th depot",own demand,ordinary,9,23939,4.4405,95.3905,98.6416,92.9476,1562,0,0,0.0,61.5385
+"A+B+C:own, 7th depot",own demand,ordinary,10,24064,4.4511,96.6011,97.7633,97.6103,1677,0,0,0.0,66.6667
+"A+B+C:own, 7th depot",own demand,ordinary,11,23747,4.6544,97.0874,97.7495,97.0537,1648,0,0,0.0,83.6735
+"A+B+C:own, 7th depot",own demand,ordinary,12,23987,4.3423,96.9773,98.9723,99.2701,1588,0,0,0.0,49.2537
+"A+B+C:own, 7th depot",own demand,ordinary,13,23849,4.3072,97.479,97.9415,97.6027,1547,0,0,0.0,85.0
+"A+B+C:own, 7th depot",own demand,ordinary,14,23741,4.5638,94.8578,98.6234,92.0962,1653,0,0,0.0,53.7037
+"A+B+C:own, 7th depot",own demand,ordinary,15,23970,4.0674,96.7762,98.9796,95.5437,1582,0,0,0.0,60.9756
+"A+B+C:own, 7th depot",own demand,ordinary,16,23943,4.3649,96.7344,99.2951,96.1199,1623,0,0,0.0,61.9048
+"A+B+C:own, 7th depot",own demand,ordinary,17,23943,4.2792,96.9066,99.3596,94.4972,1681,0,0,0.0,73.7705
+"A+B+C:own, 7th depot",own demand,ordinary,18,24031,4.3833,95.9835,98.9484,93.9189,1693,0,0,0.0,61.8182
+"A+B+C:own, 7th depot",own demand,ordinary,19,23855,7.77,96.5931,97.0677,96.5328,1585,0,0,0.0,87.5
+"A+B+C:own, 7th depot",own demand,ordinary,20,23892,4.2305,95.1368,95.8694,98.893,1645,0,0,0.0,50.0
+"A+B+C:own, 7th depot",own demand,ordinary,21,24150,4.152,97.8737,98.3,98.4014,1599,0,0,0.0,77.7778
+"A+B+C:own, 7th depot",own demand,ordinary,22,23770,4.1759,96.869,99.8973,94.0187,1565,0,0,0.0,71.4286
+"A+B+C:own, 7th depot",own demand,ordinary,23,24340,4.1706,98.7559,99.8054,98.5366,1688,0,0,0.0,77.7778
+"A+B+C:own, 7th depot",own demand,ordinary,24,23880,4.4477,95.1899,95.5394,98.0357,1580,0,0,0.0,60.7143
+"A+B+C:own, 7th depot",own demand,ordinary,25,23932,4.4669,96.6709,98.3806,95.3153,1592,0,0,0.0,77.551
+"A+B+C:own, 7th depot",own demand,ordinary,26,23783,6.0173,98.5213,98.6381,99.4585,1623,0,0,0.0,82.9268
+"A+B+C:own, 7th depot",own demand,ordinary,27,23921,7.2283,96.1851,97.6931,95.7875,1599,0,0,0.0,73.2143
+"A+B+C:own, 7th depot",own demand,ordinary,28,23984,4.1301,96.574,97.7998,98.1034,1547,0,0,0.0,62.069
+"A+B+C:own, 7th depot",own demand,ordinary,29,23932,5.2204,96.9466,99.3821,95.2555,1572,0,0,0.0,69.8113
+"A+B+C:own, 7th depot",own demand,ordinary,30,24036,4.4254,96.4858,97.0789,96.5074,1622,0,0,0.0,84.3137
+"A+B+C:own, 7th depot",own demand,ordinary,31,24020,4.3667,96.0384,98.5323,94.7917,1666,0,0,0.0,69.1176
+"A+B+C:own, 7th depot",own demand,ordinary,32,24046,4.4185,98.4962,99.1837,98.9381,1596,0,0,0.0,80.3922
+"A+B+C:own, 7th depot",own demand,ordinary,33,24151,4.2403,98.0876,99.7003,97.7312,1621,0,0,0.0,68.0851
+"A+B+C:own, 7th depot",own demand,ordinary,34,23969,5.2263,96.634,99.4042,97.3262,1634,0,0,0.0,48.4848
+"A+B+C:own, 7th depot",own demand,ordinary,35,24153,4.2545,97.5,97.6434,98.8848,1560,0,0,0.0,78.2609
+"A+B+C:own, 7th depot",own demand,ordinary,36,23909,4.3684,96.5294,98.6098,95.2043,1700,0,0,0.0,70.6897
+"A+B+C:own, 7th depot",own demand,ordinary,37,23828,4.0916,96.4393,100.0,94.5709,1657,0,0,0.0,56.25
+"A+B+C:own, 7th depot",own demand,ordinary,38,23762,5.3807,94.0061,97.3294,91.7563,1635,0,0,0.0,62.1212
+"A+B+C:own, 7th depot",own demand,ordinary,39,24010,6.2667,96.5944,96.1759,99.4329,1615,0,0,0.0,70.0
+A+B:all,fixed demand,ordinary,0,24397,4.2828,100.0,100.0,100.0,1016,0,0,0.0,
+A+B:all,fixed demand,ordinary,1,23848,4.6943,100.0,100.0,100.0,968,0,0,0.0,
+A+B:all,fixed demand,ordinary,2,23730,6.8853,98.657,99.018,98.0392,968,0,0,0.0,
+A+B:all,fixed demand,ordinary,3,24106,4.0769,99.5876,99.52,99.7101,970,0,0,0.0,
+A+B:all,fixed demand,ordinary,4,23910,5.7231,99.8936,100.0,99.6942,940,0,0,0.0,
+A+B:all,fixed demand,ordinary,5,23670,3.8183,98.2092,97.3684,99.7347,1061,0,0,0.0,
+A+B:all,fixed demand,ordinary,6,24034,4.1117,99.3988,99.1922,99.7361,998,0,0,0.0,
+A+B:all,fixed demand,ordinary,7,23888,4.0368,100.0,100.0,100.0,959,0,0,0.0,
+A+B:all,fixed demand,ordinary,8,23762,3.7584,99.0722,99.362,98.5423,970,0,0,0.0,
+A+B:all,fixed demand,ordinary,9,23984,4.0138,99.9027,100.0,99.7222,1028,0,0,0.0,
+A+B:all,fixed demand,ordinary,10,23859,4.0613,100.0,100.0,100.0,1055,0,0,0.0,
+A+B:all,fixed demand,ordinary,11,23824,4.2219,99.5146,100.0,98.6842,1030,0,0,0.0,
+A+B:all,fixed demand,ordinary,12,23965,4.0269,100.0,100.0,100.0,1019,0,0,0.0,
+A+B:all,fixed demand,ordinary,13,24153,4.3052,99.6964,100.0,99.1643,988,0,0,0.0,
+A+B:all,fixed demand,ordinary,14,23802,4.2312,98.7743,98.7138,98.8796,979,0,0,0.0,
+A+B:all,fixed demand,ordinary,15,24010,3.8087,98.4143,98.4615,98.3287,1009,0,0,0.0,
+A+B:all,fixed demand,ordinary,16,23971,4.0103,98.6948,98.2456,99.458,996,0,0,0.0,
+A+B:all,fixed demand,ordinary,17,24037,4.1122,99.8,99.8415,99.729,1000,0,0,0.0,
+A+B:all,fixed demand,ordinary,18,23955,4.0205,100.0,100.0,100.0,1053,0,0,0.0,
+A+B:all,fixed demand,ordinary,19,23814,7.3646,99.6862,99.683,99.6923,956,0,0,0.0,
+A+B:all,fixed demand,ordinary,20,23770,3.8745,99.8967,100.0,99.6988,968,0,0,0.0,
+A+B:all,fixed demand,ordinary,21,23876,3.6893,99.9027,100.0,99.7238,1028,0,0,0.0,
+A+B:all,fixed demand,ordinary,22,23957,4.0121,99.4345,99.5714,99.169,1061,0,0,0.0,
+A+B:all,fixed demand,ordinary,23,23774,3.7641,99.5136,100.0,98.6339,1028,0,0,0.0,
+A+B:all,fixed demand,ordinary,24,24115,4.1616,99.2828,100.0,97.9472,976,0,0,0.0,
+A+B:all,fixed demand,ordinary,25,24236,4.2329,99.7113,100.0,99.2308,1039,0,0,0.0,
+A+B:all,fixed demand,ordinary,26,24047,5.9761,96.8783,95.4041,99.697,961,0,0,0.0,
+A+B:all,fixed demand,ordinary,27,23919,6.5458,99.4872,100.0,98.6264,975,0,0,0.0,
+A+B:all,fixed demand,ordinary,28,23969,3.8712,99.615,100.0,98.9529,1039,0,0,0.0,
+A+B:all,fixed demand,ordinary,29,23810,4.7649,99.5146,99.2754,100.0,1030,0,0,0.0,
+A+B:all,fixed demand,ordinary,30,23743,3.9118,98.5859,98.9028,98.0114,990,0,0,0.0,
+A+B:all,fixed demand,ordinary,31,23935,3.9542,99.5202,99.2647,100.0,1042,0,0,0.0,
+A+B:all,fixed demand,ordinary,32,23987,4.0153,99.7982,100.0,99.4398,991,0,0,0.0,
+A+B:all,fixed demand,ordinary,33,23892,3.8254,99.6071,100.0,98.8889,1018,0,0,0.0,
+A+B:all,fixed demand,ordinary,34,23738,4.7349,100.0,100.0,100.0,998,0,0,0.0,
+A+B:all,fixed demand,ordinary,35,23843,3.7879,99.4903,99.6875,99.1202,981,0,0,0.0,
+A+B:all,fixed demand,ordinary,36,23610,3.7532,100.0,100.0,100.0,991,0,0,0.0,
+A+B:all,fixed demand,ordinary,37,23982,3.8709,98.3789,100.0,95.9799,987,0,0,0.0,
+A+B:all,fixed demand,ordinary,38,23683,4.9772,98.9289,99.8492,97.2527,1027,0,0,0.0,
+A+B:all,fixed demand,ordinary,39,23973,5.8796,98.5728,98.6607,98.4169,1051,0,0,0.0,
+A+B:own,fixed demand,ordinary,0,24397,4.322,99.9016,100.0,99.7085,1016,0,0,0.0,
+A+B:own,fixed demand,ordinary,1,23848,4.7412,98.2438,98.2595,98.2143,968,0,0,0.0,
+A+B:own,fixed demand,ordinary,2,23730,6.9305,99.1736,99.509,98.5994,968,0,0,0.0,
+A+B:own,fixed demand,ordinary,3,24106,4.1256,99.1753,100.0,97.6812,970,0,0,0.0,
+A+B:own,fixed demand,ordinary,4,23910,5.7375,99.6809,99.6737,99.6942,940,0,0,0.0,
+A+B:own,fixed demand,ordinary,5,23670,3.8028,99.7172,99.5614,100.0,1061,0,0,0.0,
+A+B:own,fixed demand,ordinary,6,24034,4.1142,99.1984,98.8691,99.7361,998,0,0,0.0,
+A+B:own,fixed demand,ordinary,7,23888,4.0826,97.9145,98.9882,96.1749,959,0,0,0.0,
+A+B:own,fixed demand,ordinary,8,23762,3.8211,96.701,97.1292,95.9184,970,0,0,0.0,
+A+B:own,fixed demand,ordinary,9,23984,4.0422,100.0,100.0,100.0,1028,0,0,0.0,
+A+B:own,fixed demand,ordinary,10,23859,4.0967,99.7156,100.0,99.1826,1055,0,0,0.0,
+A+B:own,fixed demand,ordinary,11,23824,4.244,100.0,100.0,100.0,1030,0,0,0.0,
+A+B:own,fixed demand,ordinary,12,23965,4.0654,99.5093,99.8478,98.895,1019,0,0,0.0,
+A+B:own,fixed demand,ordinary,13,24153,4.3332,99.5951,99.841,99.1643,988,0,0,0.0,
+A+B:own,fixed demand,ordinary,14,23802,4.2531,99.7957,99.8392,99.7199,979,0,0,0.0,
+A+B:own,fixed demand,ordinary,15,24010,3.8834,95.6392,95.3846,96.1003,1009,0,0,0.0,
+A+B:own,fixed demand,ordinary,16,23971,4.0264,99.7992,100.0,99.458,996,0,0,0.0,
+A+B:own,fixed demand,ordinary,17,24037,4.1293,99.7,99.683,99.729,1000,0,0,0.0,
+A+B:own,fixed demand,ordinary,18,23955,4.0392,98.8604,99.7147,97.1591,1053,0,0,0.0,
+A+B:own,fixed demand,ordinary,19,23814,7.4412,97.0711,97.7813,95.6923,956,0,0,0.0,
+A+B:own,fixed demand,ordinary,20,23770,3.902,99.5868,99.5283,99.6988,968,0,0,0.0,
+A+B:own,fixed demand,ordinary,21,23876,3.7116,99.4163,100.0,98.3425,1028,0,0,0.0,
+A+B:own,fixed demand,ordinary,22,23957,4.0297,98.9632,99.2857,98.338,1061,0,0,0.0,
+A+B:own,fixed demand,ordinary,23,23774,3.8059,97.8599,99.5468,94.8087,1028,0,0,0.0,
+A+B:own,fixed demand,ordinary,24,24115,4.2078,99.4877,99.5276,99.4135,976,0,0,0.0,
+A+B:own,fixed demand,ordinary,25,24236,4.2715,98.6526,100.0,96.4103,1039,0,0,0.0,
+A+B:own,fixed demand,ordinary,26,24047,5.9611,99.7919,100.0,99.3939,961,0,0,0.0,
+A+B:own,fixed demand,ordinary,27,23919,6.6047,99.2821,100.0,98.0769,975,0,0,0.0,
+A+B:own,fixed demand,ordinary,28,23969,3.9058,99.615,100.0,98.9529,1039,0,0,0.0,
+A+B:own,fixed demand,ordinary,29,23810,4.7676,99.7087,100.0,99.1176,1030,0,0,0.0,
+A+B:own,fixed demand,ordinary,30,23743,3.9669,97.4747,96.5517,99.1477,990,0,0,0.0,
+A+B:own,fixed demand,ordinary,31,23935,3.9972,99.0403,100.0,97.2376,1042,0,0,0.0,
+A+B:own,fixed demand,ordinary,32,23987,4.0559,99.8991,99.8423,100.0,991,0,0,0.0,
+A+B:own,fixed demand,ordinary,33,23892,3.8715,99.7053,99.5441,100.0,1018,0,0,0.0,
+A+B:own,fixed demand,ordinary,34,23738,4.7967,98.5972,99.6899,96.6006,998,0,0,0.0,
+A+B:own,fixed demand,ordinary,35,23843,3.8091,97.4516,98.75,95.0147,981,0,0,0.0,
+A+B:own,fixed demand,ordinary,36,23610,3.7755,99.7982,99.8485,99.6979,991,0,0,0.0,
+A+B:own,fixed demand,ordinary,37,23982,3.8773,99.5947,100.0,98.995,987,0,0,0.0,
+A+B:own,fixed demand,ordinary,38,23683,5.0105,99.221,98.7934,100.0,1027,0,0,0.0,
+A+B:own,fixed demand,ordinary,39,23973,5.9367,96.9553,95.3869,99.7361,1051,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,0,24038,4.3747,97.4732,98.335,95.9075,1583,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,1,24139,5.4302,98.8679,99.4141,97.8799,1590,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,2,24053,7.4097,96.3109,97.1519,94.9123,1518,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,3,24046,4.5578,96.8358,97.8918,94.863,1675,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,4,24054,6.0311,97.7673,98.3855,96.5092,1478,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,5,23746,4.0813,99.241,99.6055,98.5891,1581,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,6,23836,4.1916,98.0146,98.821,96.7128,1511,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,7,23820,4.4184,97.2973,97.3108,97.2743,1591,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,8,23852,4.3118,97.4391,98.2008,95.9633,1601,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,9,23939,4.4125,96.3576,98.3281,92.9476,1510,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,10,24064,4.3925,98.0829,98.2293,97.7941,1617,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,11,23747,4.6485,97.4359,97.3581,97.5737,1599,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,12,23987,4.3052,98.8166,98.8695,98.7226,1521,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,13,23849,4.3055,98.2747,98.9166,97.2603,1507,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,14,23741,4.5162,97.6235,98.9184,95.3608,1599,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,15,23970,4.0606,97.1447,98.5714,94.6524,1541,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,16,23943,4.3386,98.3974,99.4965,96.4727,1560,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,17,23943,4.2434,98.2099,99.7255,95.0664,1620,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,18,24031,4.3292,97.9243,98.6616,96.6216,1638,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,19,23855,7.7243,97.1373,96.6633,97.9927,1537,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,20,23892,4.1499,97.2836,96.2536,99.262,1583,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,21,24150,4.1411,98.0166,98.2,97.6909,1563,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,22,23770,4.1269,97.9457,99.8973,94.3925,1509,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,23,24340,4.1544,98.4175,99.5136,96.5854,1643,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,24,23880,4.4288,96.3911,95.5394,97.8571,1524,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,25,23932,4.4488,97.4076,98.4818,95.4955,1543,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,26,23783,6.0262,98.5461,98.1518,99.278,1582,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,27,23921,7.205,95.593,97.0913,92.8571,1543,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,28,23984,4.1151,98.2539,98.2398,98.2759,1489,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,29,23932,5.2021,97.8275,99.4851,94.8905,1519,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,30,24036,4.3716,97.4539,96.8841,98.5294,1571,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,31,24020,4.3206,98.1227,99.0215,96.5278,1598,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,32,24046,4.3766,99.0939,99.3878,98.5841,1545,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,33,24151,4.1776,99.3011,99.4006,99.1274,1574,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,34,23969,5.1602,98.0867,99.4042,95.7219,1568,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,35,24153,4.234,98.4148,98.0533,99.0706,1514,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,36,23909,4.3281,97.7467,98.7025,95.9147,1642,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,37,23828,4.0416,98.2423,100.0,95.0963,1593,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,38,23762,5.3647,95.2199,96.8348,92.2939,1569,0,0,0.0,
+"A+B:own, 7th depot",own demand,ordinary,39,24010,6.2332,97.8413,97.1319,99.2439,1575,0,0,0.0,

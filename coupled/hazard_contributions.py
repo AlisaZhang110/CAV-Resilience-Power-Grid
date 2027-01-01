@@ -2,6 +2,9 @@
 hazard_contributions.py -- (a) how much each Failure Mode Table row adds to the yearly rider wait and human delay,
                            (b) does the depot ranking change with a post-COVID ride-hail profile (Chicago 2025)?
 
+NOT YET MOVED TO THE MODEL OF DEC 26, 2026 (one feeder per utility, 1 h switching, remote-assistance queue, on-time
+metric). The results in results/ come from the version before it; to rerun them, check out commit 6f6038a.
+
 (a) Frequent rows run inside every ordinary day (rows 1, 2, 4, 5 traffic layer; 3, 6 multi-edge; 8 AV slows clearance).
     Their contribution = ordinary day with all rows - ordinary day with that row switched off (leave-one-out),
     plus an all-off day (hazard-free baseline). Existing 4 depots, 90 ordinary weekdays, same seeds as the deck.
@@ -109,7 +112,7 @@ def run(js, procs=2):
         w = None
         for i, r in enumerate(pool.imap_unordered(run_job, js, chunksize=2)):
             if w is None:
-                w = csv.DictWriter(f, fieldnames=list(r.keys()), extrasaction="ignore")
+                w = csv.DictWriter(f, fieldnames=list(r.keys()) if new else next(csv.reader(open(OUT))), extrasaction="ignore", lineterminator="\n")
                 if new:
                     w.writeheader()
             w.writerow(r)

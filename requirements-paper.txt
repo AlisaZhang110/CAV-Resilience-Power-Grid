@@ -1,0 +1,8 @@
+# Exact versions used for the paper (Python 3.13). See REPLICATE.md.
+networkx==3.7
+numpy==2.4.6
+pandas==2.3.3
+pandapower==3.5.6
+scipy==1.18.1
+matplotlib==3.11.2
+python-docx==1.2.0

@@ -1,8 +1,11 @@
 """
 grid_coupling_studies.py -- coupling ablation, N-1 depot contingency and grid metrics (Dec 2026).
 
-All runs: 2.0 mi/kWh and 35-min sessions (same runtime patch as feeder_sensitivity.py), mapping in
-config.py, same seeds as the deck.
+NOT YET MOVED TO THE MODEL OF DEC 26, 2026 (one feeder per utility, 1 h switching, remote-assistance queue, on-time
+metric). The results in results/ come from the version before it; to rerun them, check out commit 6f6038a.
+Its coupling ablation is replaced by `python -m coupled.experiments ablation`; its N-1 and two-way grid runs stand.
+
+All runs: settings and mapping in config.py, same seeds as the deck.
 
 1. ablation  Which coupling produces each hazard-day result? Full factorial on
                D  grid -> depot power   off (depots never lose power) | onoff (full or nothing) | partial (model)
@@ -50,6 +53,7 @@ import pandas as pd
 
 from . import config as C
 from . import feeder_sensitivity as FS
+from .sim import GridLink
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES, FIG = os.path.join(HERE, "results"), os.path.join(HERE, "figures")
@@ -199,6 +203,18 @@ def run_job(job):
     feeder, ev = _W["feeder"], _events(job["scenario"], job["seed"])
     built = tuple(job["built"])
     if job["study"] == "ablation":
+        # a coupling that cannot act on this day (no node dark, no depot dark or curtailed, < 3 nodes dark) gives the
+        # same day on or off: run it once and reuse it
+        g = GridLink(feeder, built)
+        g.set_events(ev["grid"])
+        st = [g.state(t) for t in range(1440)]
+        mws = {round(mw[n], 6) for _, mw in st for n in built}
+        D = "off" if mws == {round(C.DEPOT_RATED_MW, 6)} else \
+            "partial" if job["D"] == "onoff" and mws <= {0.0, round(C.DEPOT_RATED_MW, 6)} else job["D"]
+        key = (job["layout"], job["scenario"], job["seed"], D, job["S"] if any(d for d, _ in st) else "-",
+               job["T"] if max(len(d) for d, _ in st) >= C.STALL_DARK_NODES else "-")
+        if key in _W.setdefault("memo", {}):
+            return {**_W["memo"][key], **{k: job[k] for k in ("D", "S", "T")}}
         C.STALL_ON_DARK_SIGNALS = job["T"] == "on"
         C.STALL_P_GIVEN_DARK = 1.0
         sim = CoupledSim(job["seed"], [C.WAYMO], {"Waymo": built}, set(built), ev, feeder,
@@ -218,6 +234,8 @@ def run_job(job):
     row.update({k: round(v, 5) if isinstance(v, float) else v for k, v in sim.metrics().items()})
     row["vmt_empty"] = round(sim.vmt.get("av_empty", 0.0), 2)
     row.update({k: round(v, 5) if isinstance(v, float) else v for k, v in extra.items()})
+    if job["study"] == "ablation":
+        _W["memo"][key] = row
     return row
 
 
@@ -258,13 +276,14 @@ def run(js, procs=2):
     js = [j for j in js if _key({k: ("" if j.get(k) is None else j.get(k, "")) for k in
                                  ("study", "layout", "out_depot", "scale", "D", "S", "T", "scenario", "seed")})
           not in done]
+    js.sort(key=lambda j: (j["study"], j["layout"], j["scenario"], j["seed"]))     # keeps an ablation day's 12 cases together
     print(f"{len(js)} days to run", flush=True)
     t0 = time.time()
     new = not os.path.exists(OUT)
     fields = None
     with open(OUT, "a", newline="") as f, Pool(procs, initializer=_init) as pool:
         w = None
-        for i, r in enumerate(pool.imap_unordered(run_job, js, chunksize=2)):
+        for i, r in enumerate(pool.imap_unordered(run_job, js, chunksize=12)):
             if w is None:
                 fields = list(r.keys())
                 for n in C.NODE_BUS:
@@ -275,7 +294,7 @@ def run(js, procs=2):
                           "grid_vmin_pre", "grid_vmin_post", "grid_maxload_pre", "grid_peak_mw"):
                     if k not in fields:
                         fields.append(k)
-                w = csv.DictWriter(f, fieldnames=fields, restval="", extrasaction="ignore")
+                w = csv.DictWriter(f, fieldnames=fields if new else next(csv.reader(open(OUT))), restval="", extrasaction="ignore", lineterminator="\n")
                 if new:
                     w.writeheader()
             w.writerow(r)
@@ -419,7 +438,7 @@ def figures():
              ("fleet_stall", "fleet stall (P = 0.5)", YELLOW)]
 
     # ---- fig13: ablation
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), gridspec_kw=dict(wspace=0.75))
+    fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.8), gridspec_kw=dict(wspace=0.95))
     for ax, metric, title, unit in ((axes[0], "all_rider_wait", "Rider wait, existing 4 depots", "min per request"),
                                     (axes[1], "human_delay_per_trip", "Human-driver delay, existing 4 depots",
                                      "min per trip")):
@@ -456,7 +475,7 @@ def figures():
     labels, k = [], 0
     for lay in ("+6", "+9", "+10"):
         s = sh[sh.layout == lay].set_index(["scenario", "seed"])[num]
-        for sc in ("psps", "med"):
+        for sc in ("med", "fire3"):
             d = (s - b).loc[sc][["roads_only", "full"] + [p for p, _, _ in parts]]
             dd = d.mean()
             pos, neg = 0.0, 0.0
@@ -471,7 +490,7 @@ def figures():
             se = d["full"].std(ddof=1) / np.sqrt(len(d))
             ax.errorbar(dd["full"], k, xerr=1.96 * se, fmt="o", color=INK, ms=4, capsize=2,
                         label="with all couplings (95% CI)" if k == 0 else None)
-            labels.append(f"+{NAMES[int(lay[1:])]}, {'PSPS' if sc == 'psps' else 'MED'}")
+            labels.append(f"+{NAMES[int(lay[1:])]}, {'wildfire 3' if sc == 'fire3' else 'MED'}")
             k += 1
     ax.axvline(0, color=INK2, lw=1)
     ax.set_yticks(range(k), labels, fontsize=8.5)

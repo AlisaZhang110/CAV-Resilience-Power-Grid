@@ -48,6 +48,8 @@ class FeederState:
 
 
 class Feeder:
+    _restored = {}      # shared by all Feeder objects: they have the same network and customers
+
     def __init__(self):
         net = pn.case33bw()
         net.ext_grid["vm_pu"] = P.SUBSTATION_VM_PU
@@ -132,51 +134,17 @@ class Feeder:
         return {"ok": not binding, "vm": vm.to_dict(), "max_loading": float(max_ld),
                 "binding": "; ".join(binding)}
 
-    # ----------------------------------------------------------- main entry
-    def solve(self, lines_down=(), buses_failed=(), substation_up=True, depot_demand=None):
-        """
-        Full grid response to an outage situation.
-
-        lines_down    : line indices out of service (failed)
-        buses_failed  : buses whose equipment failed (bus and its load are lost)
-        substation_up : False = loss of supply at bus 0 (everything dark)
-        depot_demand  : {depot: MW} wanted this hour; default = rated_mw
-
-        Steps
-          1. Topology: buses cut off from bus 0.
-          2. Restoration: try closing 0..MAX_TIES_CLOSED tie switches. Accept only
-             radial configurations that carry all restored CUSTOMER load within
-             limits (depots off). Choose the one restoring the most customer load,
-             then fewest switch operations, then highest minimum voltage.
-          3. Curtailment: in that configuration, reduce depot load until every limit
-             is satisfied. Depots restored by switching are cut first; depots that
-             never lost power are cut only if that is not enough.
-        Results are cached, so repeated situations cost nothing.
-        """
-        lines_down = frozenset(lines_down)
-        buses_failed = frozenset(buses_failed)
-        if depot_demand is None:
-            depot_demand = {n: d["rated_mw"] for n, d in P.DEPOTS.items()}
-        key = (lines_down, buses_failed, substation_up,
-               tuple(sorted((n, round(v, 4)) for n, v in depot_demand.items())))
-        if key in self._cache:
-            return self._cache[key]
-
+    def _restore(self, lines_down, buses_failed, switching):
+        """Steps 1 and 2 of solve(): (buses dark at first, ties closed, closed lines, buses still dark)."""
         all_b = frozenset(self.buses)
         base_closed = self.normal_lines - lines_down
-
-        if not substation_up:
-            state = self._dark_state(lines_down, buses_failed, all_b, depot_demand)
-            self._cache[key] = state
-            return state
-
         dark0 = all_b - self.energized(base_closed, buses_failed)
 
         # --- 2. restoration
         usable = [t for t in self.ties if t not in lines_down
                   and not (set(self.ends[t]) & buses_failed)]
         best = None
-        combos = [()] if not dark0 else itertools.chain.from_iterable(
+        combos = [()] if not dark0 or not switching else itertools.chain.from_iterable(
             itertools.combinations(usable, k) for k in range(P.MAX_TIES_CLOSED + 1))
         for combo in combos:
             closed = base_closed | set(combo)
@@ -194,6 +162,52 @@ class Feeder:
             if best is None or score > best[0]:
                 best = (score, combo, closed, dark)
         _, combo, closed, dark = best
+        return dark0, combo, closed, dark
+
+    # ----------------------------------------------------------- main entry
+    def solve(self, lines_down=(), buses_failed=(), substation_up=True, depot_demand=None, switching=True):
+        """
+        Full grid response to an outage situation.
+
+        lines_down    : line indices out of service (failed)
+        buses_failed  : buses whose equipment failed (bus and its load are lost)
+        substation_up : False = loss of supply at bus 0 (everything dark)
+        depot_demand  : {depot: MW} wanted this hour; default = rated_mw
+        switching     : False = tie switches not closed yet (the time between a fault and restoration)
+
+        Steps
+          1. Topology: buses cut off from bus 0.
+          2. Restoration: try closing 0..MAX_TIES_CLOSED tie switches. Accept only
+             radial configurations that carry all restored CUSTOMER load within
+             limits (depots off). Choose the one restoring the most customer load,
+             then fewest switch operations, then highest minimum voltage.
+          3. Curtailment: in that configuration, reduce depot load until every limit
+             is satisfied. Depots restored by switching are cut first; depots that
+             never lost power are cut only if that is not enough.
+        Results are cached, so repeated situations cost nothing.
+        """
+        lines_down = frozenset(lines_down)
+        buses_failed = frozenset(buses_failed)
+        if depot_demand is None:
+            depot_demand = {n: d["rated_mw"] for n, d in P.DEPOTS.items()}
+        key = (lines_down, buses_failed, substation_up, switching,
+               tuple(sorted((n, round(v, 4)) for n, v in depot_demand.items())))
+        if key in self._cache:
+            return self._cache[key]
+
+        all_b = frozenset(self.buses)
+        base_closed = self.normal_lines - lines_down
+
+        if not substation_up:
+            state = self._dark_state(lines_down, buses_failed, all_b, depot_demand)
+            self._cache[key] = state
+            return state
+
+        # --- 1-2. topology and restoration (customers only, so the result is the same for every depot layout)
+        rkey = (lines_down, buses_failed, switching)
+        if rkey not in self._restored:
+            self._restored[rkey] = self._restore(*rkey)
+        dark0, combo, closed, dark = self._restored[rkey]
 
         # --- 3. curtailment
         # Depots brought back by switching ride on borrowed capacity, so they are
