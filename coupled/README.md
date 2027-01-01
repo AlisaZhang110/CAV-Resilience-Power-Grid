@@ -26,7 +26,7 @@ Every number in the code carries one of these in `config.py` or `scenarios.py`.
 | 7 | 25 days per hazard, 90 ordinary days | 100 and 200 |
 | 8 | Scale not stated | Stated in *Modeling limits* and in the parameter table |
 
-On ordinary, rain and one-road wildfire days the two versions give identical days (980 of 980 compared).
+On ordinary, rain and one-road wildfire days the two versions give identical days (980 of 980 compared; the rain settings changed later, see below).
 
 ![Coupling](figures/fig1_architecture.png)
 
@@ -135,7 +135,7 @@ stop [SRC: Toronto, ODOT and Jefferson County guidance]. Every edge touching tha
 |---|---|---|
 | Arterial | x 0.40 | Signalized lane ~1,900 veh/h of green x g/C 0.45 ~ 850 veh/h/lane [SRC: HCM via NCHRP]; an all-way stop moves 400-1,400 veh/h for the **whole intersection** [SRC: Al-Kaisy & Doruk 2023]. For two 2-lane arterials that is ~0.2-0.3; 0.40 allows for officers and turn bays [ASSUMPTION within the range] |
 | Freeway | x 0.85 | Mainline is unaffected; the model's freeway edges include surface access (v3 README) [ASSUMPTION] |
-| Battery backup | first 6 h: half the loss | About half of Austin's signals have batteries lasting up to 6 h [SRC: Austin Monitor 2023]. No LA figure found (GAP) |
+| Battery backup | first 6 h: half the loss | [ASSUMPTION] half the signals; no LA figure found (GAP). 6 h: Texas asks for 4 h of full operation and 2 h of flashing [SRC: Zhao et al. 2015] |
 
 The factor multiplies the edge's BPR capacity, so the extra delay comes out of the existing congestion model with
 no separate rule. Switching it off (`signals=False`) gives the uncoupled comparison in fig 5.
@@ -207,7 +207,7 @@ the road (as in v3). A closure still stops the car outright.
 ### 2.2 Rows sampled inside every simulated day
 
 All use the same rate conversion: lambda per hour = column H [DOC] x 24 x (that hour's share of the day's human VMT for
-human-caused rows, or of AV trips for AV-caused rows) x 2.33 on a rain day; probability in a minute =
+human-caused rows, or of AV trips for AV-caused rows) x 1.71 on a rain day; probability in a minute =
 1 - exp(-lambda / 60). The x24 weighting keeps the daily total equal to the table's rate while putting events where the
 traffic is.
 
@@ -216,7 +216,7 @@ traffic is.
 | 1, 4 Incident, capacity cut (human / AV) | `Sim.update_hazards()` (v3), `sample_reduce_event()` | Rate H split over all 17 roads; one direction (50/50); 15-24 min; 10.3% in a travel lane keep 0.35-0.78 of capacity, the rest keep 0.81-0.99 | Duration from LA FSP on-scene time [DOC]; lane share [DOC Assumptions!C32]; factors [DOC Lindley]. Uniform shapes [ASSUMPTION] |
 | 2, 5 Incident, road closed (human / AV) | `Sim.update_hazards()`, `sample_block_duration()`, `_block()` | Freeway roads only, both directions, N(60, 20) min clipped to 30-120 | Table applies these rows to freeways [DOC]; duration from v2 |
 | 3, 6 Major incident, >= 3 roads | `update_hazards()` (own stream `r3`) | Rate H region-wide (row 3 timed by human VMT, row 6 by AV trips). One random road closed for N(3.3 h, 0.8) clipped to 2-5.6 h; two roads sharing a node with it cut to 0.35-0.78, both directions, for the same time | Table's definition ">= 3 roads, closure / diversion"; 3.3 h Caltrans mean [DOC]; spread and diversion factor [ASSUMPTION]. The table calls this rate an upper bound (~1 event per 5 days) |
-| 1b Rain day | `Params.rain_day`, `cap_factor()` | Scenario: every road x0.92; rows 1-6 x2.33 | x2.33 from I-880 accident data [DOC]; x0.92 [ASSUMPTION; table GAP] |
+| 1b Rain day | `Params.rain_day`, `cap_factor()` | Scenario, roads only: every road x0.89; rows 1-6 x1.71, all day | x0.89: FHWA study of freeway traffic in rain (Hranac et al. 2006); x1.71: meta-analysis of crash rates (Qiu & Nixon 2008), applied to all incidents [ASSUMPTION] |
 | 1c Recurring congestion | `travel_time()` (v3) | Not an event: BPR + hourly demand | — |
 | 7b Battery depletion | `advance()`, `_strand_on_edge()` (stream `r_7b`) | Each minute, an AV's energy used so far on the road = miles x share of the traversal done. If that reaches its remaining range, it stops **on that road**, any rider is logged unserved, and the road direction is cut to 0.35-0.78 for 30-60 min | Table: stuck in lane until towed; AAA 30-60 min [DOC]. Rare, because dispatch refuses trips the AV can't finish with a 10-mi reserve |
 | 8 AV obstructs clearance | `_log_event()` (stream `r_amp`) | When a row 1, 2 or 3 incident starts on a road with an AV driving on it: with p = 0.000184, +5 / +15 / +30 min. A row-3 extension also extends its two diversion roads | Table: multiplier on clearance when an AV is present [DOC]. `calibrate_row8.py`: 37.9 incidents/day start with an AV present, so p = 0.17 x 15 / (365 x 37.9) gives 0.17 obstructions per AV-year [DOC SFFD] |
@@ -260,7 +260,7 @@ dark, the lower factor applies.
 Reasoning: a dark signal is an all-way stop. All-way-stop capacity is 400-1,400 veh/h for the whole intersection vs
 ~850 veh/h per signalized lane, roughly 0.2-0.3 for a 2x2-lane arterial crossing; 0.40 allows for officers and turn
 bays [ASSUMPTION within the range]. Freeway mainlines are unsignalized; only the surface-access part of the model's
-freeway roads is hit. The 50% battery share is Austin's (no LA figure). The factor enters BPR, so the extra delay
+freeway roads is hit. The 50% battery share is an assumption (no LA figure), and it matters: on storm days 60% of riders are on time if no signal has a battery, 67% with half, 79% if all do (60 storms each). The factor enters BPR, so the extra delay
 comes out of the existing congestion model.
 
 ### 2.5 Natural hazards (scenarios)
@@ -366,8 +366,8 @@ Over a year, 88.9% of riders are on time with the existing four depots.
 
 | Add a depot at | Riders on time (points) | Mean wait (min) | Drivers' delay (% of baseline) |
 |---|---|---|---|
-| **Hollywood (9)** | **+1.36** ± 0.33 | -0.26 ± 0.08 | -0.62 |
-| **Downtown LA (6)** | **+1.28** ± 0.34 | -0.30 ± 0.08 | -0.69 |
+| **Hollywood (9)** | **+1.39** ± 0.32 | -0.27 ± 0.08 | -0.63 |
+| **Downtown LA (6)** | **+1.28** ± 0.34 | -0.30 ± 0.08 | -0.68 |
 | Pasadena (10) | +0.63 ± 0.38 | -0.04 ± 0.10 | -0.61 |
 | Mid-City (8) | +0.50 ± 0.34 | -0.12 ± 0.08 | -0.61 |
 | West Hollywood (3) | +0.25 ± 0.33 | -0.06 ± 0.08 | -0.18 |
@@ -392,7 +392,7 @@ Over a year, 88.9% of riders are on time with the existing four depots.
 ![Traffic](figures/fig19_traffic_pct_change.png)
 
 - Hazard days, existing 4 depots: earthquake +678% [575, 778], wildfire 3 roads +168% (11% of trips can't finish), wildfire 1 road
-  +62%, rain +58%, major event day +31% [22, 41], 500-yr flood +27% (20% can't finish), PSPS +3%.
+  +62%, rain +57%, major event day +31% [22, 41], 500-yr flood +27% (20% can't finish), PSPS +3%.
 - A 5th depot cuts yearly traffic by 0.6-0.7% at Downtown, Hollywood, Mid-City or Pasadena; the four intervals overlap. That is with
   AVs at ~5.7% of vehicle miles, so expect much less at today's fleet sizes.
 
@@ -536,7 +536,6 @@ Outside sources used for parameters or checks (Failure Mode Table sources are on
 - All-way-stop capacity 400-1,400 veh/h (up to ~1,900): Al-Kaisy & Doruk (2023), *Capacity at All-Way Stop Control
   Intersections: Case Study*, TRR 2677(8):148-157.
 - Signal saturation headway 1.9 s (1,900 veh/h of green): HCM, via NCHRP Report (nap.edu/read/6339).
-- Signal battery backup (~half of signals, up to 6 h): Austin Monitor, 8 Feb 2023.
 - Dec 2025 SF outage, Waymo stalls and suspension; Jan 2026 fleet update: AP (via Star Tribune), Axios, Wards Auto; Waymo
   (2025, December 23), *Autonomously navigating the real world: lessons from the PG&E outage*,
   waymo.com/blog/2025/12/autonomously-navigating-the-real-world. (Its "more than 7,000 dark signals" is how many Waymo's
@@ -560,8 +559,7 @@ Added Dec 26, 2026 (traffic metric, vehicle-count runs):
 
 Added Dec 26, 2026 (deck settings):
 
-- 2.0 mi/kWh: 50-60 kWh/100 mi estimated for Waymo's I-Pace, eletric-vehicles.com/waymo/waymos-retrofitted-robotaxis-guzzle-several-times-tesla-cybercabs-energy (news
-  site, not a Waymo figure).
+- 2.0 mi/kWh: see Jan 1, 2027 below.
 - LADWP runs no proactive PSPS: California Assembly Utilities & Energy Committee background, autl.assembly.ca.gov/media/1233.
   LADWP cut power in the January 2025 fire areas: S&P Global (Jan 8, 2025); APPA, publicpower.org/node/24837. Both from the
   deck's source slide, not re-read here.
@@ -579,7 +577,31 @@ Added Dec 26, 2026 (model changes 1-8):
 - 1 h switching time: Allan, R. N., R. Billinton, I. Sjarief, L. Goel, and K. S. So (1991). A reliability test system for educational
   purposes - basic distribution system data and results. *IEEE Transactions on Power Systems* 6(2), 813-820. The paper itself was not
   opened; the value was read in papers that use its data (ieeexplore.ieee.org/document/9028779, "one hour").
-- PWP reliability, 2022-2025: EIA Form 861, read through hazardnow.com/electric-utilities/provider/14534 (a third-party copy).
+- PWP reliability, 2022-2025: EIA Form 861, read through hazardnow.com/electric-utilities/provider/14534 (a third-party copy; check against EIA's own file before citing).
 - Resilience measure: Bruneau, M., et al. (2003). A framework to quantitatively assess and enhance the seismic resilience of
   communities. *Earthquake Spectra* 19(4), 733-752.
 - `data/Failure_Mode_Table.xlsx`, row 7, still says the outage "darken[ed] >7,000 signals". Waymo's figure is signals *crossed by its AVs*.
+
+Added Jan 1, 2027 (better sources for the parameters). The two rain values changed and the 700 rain days were rerun; the other
+entries give the same values from a stronger source:
+
+- Rain, capacity x0.89 (was x0.92, assumed): Hranac, R., E. Sterzin, D. Krechmer, H. Rakha, and M. Farzaneh (2006). *Empirical Studies
+  on Traffic Flow in Inclement Weather*. FHWA-HOP-07-073. 10-11% less capacity, whatever the intensity (freeways in Minneapolis-St. Paul,
+  Baltimore and Seattle). ops.fhwa.dot.gov/publications/weatherempirical
+- Rain, incidents x1.71 (was x2.33, one 1995 study of I-880): Qiu, L. and W. A. Nixon (2008). Effects of adverse weather on traffic
+  crashes: Systematic review and meta-analysis. *Transportation Research Record* 2055, 139-146. doi.org/10.3141/2055-16
+- Energy use 2.0 mi/kWh (was a news site): EPA rating of the 2021 Jaguar I-PACE, 44 kWh/100 mi = 2.27 mi/kWh (fueleconomy.gov), less the
+  10-15% of range that automation costs in city driving (Mohan et al. 2020, *Nature Energy* 5, 543-549, doi.org/10.1038/s41560-020-0644-3)
+  = 1.9-2.0 mi/kWh.
+- Road capacity left at an incident (was Lindley 1986): *Highway Capacity Manual 2010*, Exhibit 10-17, as reprinted in FHWA-HOP-13-042, Table 40.
+- Freeway delay used for calibration (was the 2022 Q1 report): Caltrans (2025, January). *District 7 Mobility Performance Report, 2024 Q4*:
+  24.7 million vehicle-hours over 9 billion miles = 0.165 min/mile (the capacities were fitted to 0.16).
+- Signal battery time: Zhao, M., A. Sharma, E. Smaglik, and T. Overman (2015). *Transportation Research Record* 2488, 53-61.
+  doi.org/10.3141/2488-06
+- AVs in the way of responders, 55 reports by Aug 7, 2023 (was Mission Local): City and County of San Francisco (2023, September 11),
+  application for rehearing of CPUC Resolution TL-19145. The fleet size behind "per AV-year" (about 550) still comes from the press.
+- Earthquake rate: Field, E. H. and 2014 WGCEP (2015). USGS Fact Sheet 2015-3009. doi.org/10.3133/fs20153009
+- AV crash rates relative to drivers: Kusano et al. (2025), *Traffic Injury Prevention* 26(sup1), doi.org/10.1080/15389588.2025.2499887. The
+  ratio for freeway closures (0.376) is from Waymo's Safety Impact Hub (Los Angeles, data through March 2026), not from that paper.
+- Still weak, to replace or confirm by hand: SigAlert counts (CHP data, published by Crosstown, USC, 2019); PWP outages (EIA-861, above);
+  rain days (NOAA normals, read on a secondary page); county crash count (TIMS, needs a login); share of signals with a battery (no source).

@@ -107,6 +107,11 @@ SIGNAL_BACKUP_SHARE = 0.5
 SIGNAL_BACKUP_MIN = 6 * 60
 SIGNAL_ART_RANGE = (0.2, 0.3, 0.4)   # results that depend on dark signals are reported over this range
 
+# Rain (row 1b) acts on the roads only. These replace the v3 values (capacity x0.92 [ASSUMPTION], incidents x2.33 from one
+# 1995 I-880 study) since Jan 1, 2027.
+RAIN_CAPACITY_FACTOR = 0.89       # [SRC: Hranac et al. 2006, FHWA-HOP-07-073] 10-11 % less freeway capacity, whatever the intensity
+RAIN_INCIDENT_MULT = 1.71         # [SRC: Qiu & Nixon 2008, meta-analysis] crash rate +71 % in rain; used for all incidents [ASSUMPTION]
+
 # ---------------------------------------------------------------------------
 # 5. Failure Mode Table rows added in the coupled model (rows 1, 2, 4, 5 stay in traffic v3)
 # ---------------------------------------------------------------------------

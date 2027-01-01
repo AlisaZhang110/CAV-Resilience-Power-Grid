@@ -53,9 +53,9 @@ def draw(path):
 
     # ------------------------------------------------------------- 1 hazards
     panel(1, 117.5, 144, 27.5, "1  Hazards for the day (Failure Mode Table)")
-    box(3.0, 119.3, 68, 18.6, "Rare events (11 scenarios)",
-        "Rain, line fault, planned outage, storm, PSPS,\nwildfire, flood, earthquake, fleet connectivity loss.\n"
-        "Each simulated given that it happens, then\nweighted by its yearly rate (step 4).")
+    box(3.0, 119.3, 68, 18.6, "Event days (11 kinds; weighted by rate in step 4)",
+        "Roads only: rain; wildfire closing one road.\nGrid only: line fault, planned work, storm, PSPS.\n"
+        "Both: wildfire (three roads), floods, earthquake.\nFleet only: loss of connectivity.")
     box(75.0, 119.3, 68, 18.6, "Everyday failures (every minute)",
         "Crashes and breakdowns of human-driven\nvehicles and AVs; an AV out of energy; an AV\n"
         "slowing incident clearance. Rates follow the\ntraffic and AV volume of the hour.")
@@ -104,8 +104,12 @@ def draw(path):
     # ------------------------------------------------------------- couplings
     arrow((gx + gw / 2, 119.3), (gx + gw / 2, 111.5))
     ax.text(gx + gw / 2 + 1.5, 114.4, "grid outages", va="center", fontsize=FS, style="italic")
-    arrow((bx, 119.3), (bx, 111.5))
-    ax.text(bx + 1.5, 114.4, "road closures, incidents", va="center", fontsize=FS, style="italic")
+    xe, xi = 82.0, 124.0                                     # event days also act on the roads and fleets directly
+    line([65.0, 65.0, xe], [119.3, 114.4, 114.4])
+    arrow((xe, 114.4), (xe, 111.5))
+    ax.text(xe + 1.5, 114.4, "rain, closures, fleet stop", va="center", fontsize=FS, style="italic")
+    arrow((xi, 119.3), (xi, 111.5))
+    ax.text(xi + 1.5, 114.4, "incidents", va="center", fontsize=FS, style="italic")
     x0, x1, xm = gx + gw - 2, rx + 2, 59.5
     yd = mid(ys[1])
     lab = lambda x, y_, s: ax.text(x, y_, s, fontsize=FS, va="center", ha="left", linespacing=1.05, zorder=6,

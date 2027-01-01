@@ -94,6 +94,7 @@ class CoupledSim(Sim):
         p.chargers = frozenset(built)
         p.ports_per_charger = C.PORTS_PER_DEPOT
         p.rain_day = events["rain"]
+        p.rain_capacity_factor, p.rain_incident_mult = C.RAIN_CAPACITY_FACTOR, C.RAIN_INCIDENT_MULT
         p.forced_blocks = list(events["blocks"])
         p.sim_minutes = 1440 * days
         super().__init__(p, seed, hazards_on=True, profiles=profiles)

@@ -22,22 +22,22 @@ On time = picked up within 20 minutes of the request. Waits are capped at 20 min
 
 | 5th depot | On time, % | Change, points | SE | Wait, min | Change, min | SE  |
 |---|---|---|---|---|---|---|
-| Hollywood | 90.29 | +1.36 | 0.17 | 6.45 | -0.26 | 0.04 |
-| Downtown LA | 90.21 | +1.28 | 0.17 | 6.40 | -0.30 | 0.04 |
-| Pasadena | 89.57 | +0.63 | 0.19 | 6.67 | -0.04 | 0.05 |
-| Mid-City | 89.44 | +0.50 | 0.17 | 6.59 | -0.12 | 0.04 |
-| West Hollywood | 89.19 | +0.25 | 0.17 | 6.64 | -0.06 | 0.04 |
-| (none) | 88.94 | +0.00 | 0.00 | 6.70 | +0.00 | 0.00 |
-| Playa del Rey | 88.91 | -0.03 | 0.10 | 6.69 | -0.02 | 0.02 |
+| Hollywood | 90.31 | +1.39 | 0.16 | 6.44 | -0.27 | 0.04 |
+| Downtown LA | 90.19 | +1.28 | 0.17 | 6.41 | -0.30 | 0.04 |
+| Pasadena | 89.55 | +0.63 | 0.19 | 6.67 | -0.04 | 0.05 |
+| Mid-City | 89.41 | +0.49 | 0.17 | 6.59 | -0.11 | 0.04 |
+| West Hollywood | 89.17 | +0.25 | 0.17 | 6.64 | -0.07 | 0.04 |
+| (none) | 88.92 | +0.00 | 0.00 | 6.71 | +0.00 | 0.00 |
+| Playa del Rey | 88.90 | -0.02 | 0.10 | 6.68 | -0.02 | 0.02 |
 
-Downtown minus Hollywood: -0.08 ± 0.26 points on time, -0.04 ± 0.07 min of wait (95%).
+Downtown minus Hollywood: -0.11 ± 0.26 points on time, -0.03 ± 0.07 min of wait (95%).
 
 ## A day of each kind, existing 4 depots
 
 | Day | On time, % | Never picked up, % | Wait, min | Drivers' delay, min/trip | Dark node-hours | AV stops of 2+ min | Hours suspended |
 |---|---|---|---|---|---|---|---|
 | Ordinary weekday | 89.4 | 0.1 | 6.6 | 4.9 | 0.0 | 0.0 | 0.0 |
-| Rain day (1b) | 86.0 | 0.2 | 7.2 | 7.6 | 0.0 | 0.0 | 0.0 |
+| Rain day (1b) | 85.7 | 0.3 | 7.2 | 7.6 | 0.0 | 0.0 | 0.0 |
 | Line fault (9) | 88.7 | 1.3 | 6.7 | 4.9 | 1.9 | 0.9 | 0.3 |
 | Planned outage (11) | 88.3 | 1.8 | 6.8 | 5.0 | 1.4 | 0.8 | 0.3 |
 | Major event day (10) | 68.1 | 23.5 | 9.7 | 6.3 | 26.4 | 7.3 | 4.6 |
@@ -59,7 +59,7 @@ Baseline = ordinary weekday, existing 4 depots. The 5th-depot effect and its hou
 | Earthquake (18) | +677.6 | +575.0 | +777.9 | 2.4 |
 | Wildfire, 3 edges + PSPS (14) | +167.8 | +138.4 | +196.9 | 10.6 |
 | Wildfire, 1 edge (13) | +61.6 | +50.3 | +74.2 | 0.0 |
-| Rain day (1b) | +58.1 | +52.7 | +64.0 | 0.0 |
+| Rain day (1b) | +56.7 | +52.4 | +61.2 | 0.0 |
 | Major event day (10) | +30.7 | +21.7 | +41.1 | 0.0 |
 | Flood, 500-yr (16) | +26.7 | +24.9 | +28.5 | 20.0 |
 | Flood, 100-yr (15) | +8.7 | +7.7 | +9.7 | 0.0 |
@@ -70,12 +70,12 @@ Baseline = ordinary weekday, existing 4 depots. The 5th-depot effect and its hou
 
 | 5th depot | Yearly traffic, % of baseline | 95% low | 95% high | Thousand person-hours / yr |
 |---|---|---|---|---|
-| Downtown LA | -0.69 | -0.82 | -0.55 | -1,531 |
-| Hollywood | -0.62 | -0.75 | -0.48 | -1,369 |
-| Mid-City | -0.61 | -0.75 | -0.48 | -1,359 |
-| Pasadena | -0.61 | -0.75 | -0.46 | -1,350 |
-| West Hollywood | -0.18 | -0.32 | -0.05 | -407 |
-| Playa del Rey | -0.03 | -0.12 | +0.06 | -62 |
+| Downtown LA | -0.68 | -0.82 | -0.55 | -1,520 |
+| Hollywood | -0.63 | -0.76 | -0.49 | -1,394 |
+| Mid-City | -0.63 | -0.76 | -0.49 | -1,390 |
+| Pasadena | -0.62 | -0.76 | -0.47 | -1,371 |
+| West Hollywood | -0.19 | -0.32 | -0.05 | -424 |
+| Playa del Rey | -0.04 | -0.13 | +0.06 | -80 |
 
 
 ## Delay added by dark signals, % (range of the arterial capacity factor)
@@ -144,13 +144,13 @@ Baseline = ordinary weekday, existing 4 depots. The 5th-depot effect and its hou
 
 | Node -> bus table | West Hollywood | Downtown LA | Playa del Rey | Mid-City | Hollywood | Pasadena |
 |---|---|---|---|---|---|---|
-| model | +0.25 | +1.28 | -0.03 | +0.50 | +1.36 | +0.63 |
-| random 1 | +0.30 | +1.31 | -0.02 | +0.56 | +1.39 | +0.67 |
-| random 2 | +0.31 | +1.30 | -0.01 | +0.48 | +1.37 | +0.66 |
-| random 3 | +0.29 | +1.31 | -0.02 | +0.56 | +1.39 | +0.66 |
-| random 4 | +0.30 | +1.30 | -0.02 | +0.56 | +1.39 | +0.67 |
-| random 5 | +0.29 | +1.29 | -0.04 | +0.47 | +1.42 | +0.66 |
-| random 6 | +0.30 | +1.31 | -0.02 | +0.51 | +1.39 | +0.67 |
+| model | +0.25 | +1.28 | -0.02 | +0.49 | +1.39 | +0.63 |
+| random 1 | +0.30 | +1.31 | -0.01 | +0.55 | +1.43 | +0.66 |
+| random 2 | +0.31 | +1.30 | -0.01 | +0.48 | +1.41 | +0.66 |
+| random 3 | +0.29 | +1.31 | -0.02 | +0.55 | +1.43 | +0.66 |
+| random 4 | +0.30 | +1.30 | -0.01 | +0.56 | +1.43 | +0.66 |
+| random 5 | +0.30 | +1.29 | -0.03 | +0.46 | +1.45 | +0.66 |
+| random 6 | +0.30 | +1.31 | -0.01 | +0.50 | +1.43 | +0.66 |
 
 
 ## Two operators, whole year: riders on time, %
